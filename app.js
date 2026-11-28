@@ -221,6 +221,7 @@ function renderDashboardPlaceholders(role) {
 function showAuth() {
   dismissAppSplash();
   hideNativeSplash();
+  $('landing-view')?.classList.add('hidden');
   $('auth-view').classList.remove('hidden');
   $('app-view').classList.add('hidden');
   document.body.classList.remove('app-theme');
@@ -268,6 +269,7 @@ $('fullscreen-btn').addEventListener('click', () => {
   }
 });
 function showApp() {
+  $('landing-view')?.classList.add('hidden');
   $('auth-view').classList.add('hidden');
   $('app-view').classList.remove('hidden');
 }
@@ -338,10 +340,19 @@ async function boot() {
       console.warn('Network error during session verification, keeping cached session:', netErr);
     }
   } else {
-    // No stored session: show login screen immediately
-    showAuth();
-    dismissAppSplash();
-    hideNativeSplash();
+    // No stored session: show landing page on web, or straight to login on Android / #login / deep-links
+    const hash = window.location.hash || '';
+    const isDeepLink = hash === '#login' || hash.startsWith('#survey=') || hash.startsWith('#task=') || hash.startsWith('#notice=');
+    const nativePlatform = (typeof isNativeApp === 'function' && isNativeApp());
+    if (!nativePlatform && !isDeepLink && typeof showLandingView === 'function') {
+      showLandingView();
+      dismissAppSplash();
+      hideNativeSplash();
+    } else {
+      showAuth();
+      dismissAppSplash();
+      hideNativeSplash();
+    }
   }
 }
 
@@ -350,7 +361,17 @@ sb.auth.onAuthStateChange((event, session) => {
     currentUser = null;
     currentProfile = null;
     setCachedProfile(null);
-    showAuth();
+    const nativePlatform = (typeof isNativeApp === 'function' && isNativeApp());
+    if (!nativePlatform && typeof showLandingView === 'function') {
+      try {
+        if (window.location.hash === '#login') {
+          history.replaceState(null, '', window.location.pathname + window.location.search);
+        }
+      } catch (e) {}
+      showLandingView();
+    } else {
+      showAuth();
+    }
   }
 });
 
@@ -403,14 +424,18 @@ async function onLoggedIn(user) {
   }
 
   // Handle cold-start notification tap or URL hash navigation
-  if (pendingNotificationNoticeId || pendingNotificationTaskId) {
+  if (pendingNotificationSurveyId || pendingNotificationNoticeId || pendingNotificationTaskId) {
+    const surveyTarget = pendingNotificationSurveyId;
     const noticeTarget = pendingNotificationNoticeId;
     const taskTarget = pendingNotificationTaskId;
+    pendingNotificationSurveyId = null;
     pendingNotificationNoticeId = null;
     pendingNotificationTaskId = null;
     pendingNotificationType = null;
     setTimeout(() => {
-      if (noticeTarget) {
+      if (surveyTarget && typeof openSurveyFromNotification === 'function') {
+        openSurveyFromNotification(surveyTarget);
+      } else if (noticeTarget) {
         highlightAnnouncement(noticeTarget);
       } else if (taskTarget && taskTarget !== 'dashboard') {
         openTaskDetail(taskTarget, { source: 'notification' });
@@ -420,7 +445,16 @@ async function onLoggedIn(user) {
     }, 200);
   } else {
     const hash = window.location.hash || '';
-    if (hash.startsWith('#notice=')) {
+    if (hash === '#login') {
+      try {
+        history.replaceState(null, '', window.location.pathname + window.location.search);
+      } catch (e) {}
+    } else if (hash.startsWith('#survey=')) {
+      const sId = hash.replace('#survey=', '');
+      if (sId && typeof openSurveyFromNotification === 'function') {
+        setTimeout(() => openSurveyFromNotification(sId), 250);
+      }
+    } else if (hash.startsWith('#notice=')) {
       const nId = hash.replace('#notice=', '');
       if (nId) setTimeout(() => highlightAnnouncement(nId), 250);
     } else if (hash.startsWith('#task=')) {
@@ -434,7 +468,9 @@ async function onLoggedIn(user) {
 $('login-form').addEventListener('submit', async (e) => {
   e.preventDefault();
   $('login-error').textContent = '';
-  const email = $('login-email').value.trim();
+  const rawLogin = $('login-email').value.trim();
+  const domain = (typeof CONFIG !== 'undefined' && CONFIG.MOBILE_LOGIN_DOMAIN) ? CONFIG.MOBILE_LOGIN_DOMAIN.trim() : '';
+  const email = (/^\d{10}$/.test(rawLogin) && domain) ? `${rawLogin}@${domain}` : rawLogin;
   const password = $('login-password').value;
   const { data, error } = await sb.auth.signInWithPassword({ email, password });
   if (error) {
@@ -504,6 +540,7 @@ if (settingsLogoutBtn) settingsLogoutBtn.addEventListener('click', confirmLogout
 async function loadBossData() {
   await generateRecurringTasks();
   await Promise.all([loadEmployees(), loadTasks(), loadNotices(), loadRecurringTasks(), loadBossStorageData()]);
+  if (typeof loadSurveysData === 'function') await loadSurveysData();
   renderEmployeeOfMonth();
   renderAnalytics();
   renderTeamStatus();
@@ -546,6 +583,7 @@ async function loadEmployees() {
           <div class="ic-name">${escapeHtml(emp.full_name)}</div>
           <div class="ic-details">
             ${emp.designation ? `<div class="ic-row ic-designation"><span class="ic-icon">💼</span>${escapeHtml(emp.designation)}</div>` : ''}
+            ${(emp.village || emp.block) ? `<div class="ic-row"><span class="ic-icon">📍</span>${escapeHtml([emp.village, emp.block].filter(Boolean).join(', '))}</div>` : ''}
             <div class="ic-row"><span class="ic-icon">📧</span>${escapeHtml(emp.email || '—')}</div>
             <div class="ic-row"><span class="ic-icon">📱</span>${escapeHtml(emp.mobile || '—')}</div>
           </div>
@@ -791,6 +829,8 @@ $('add-employee-form').addEventListener('submit', async (e) => {
   const designation = $('ae-designation').value.trim();
   const department = $('ae-department').value.trim();
   const mobile = $('ae-mobile').value.trim();
+  const village = $('ae-village')?.value.trim() || null;
+  const block = $('ae-block')?.value.trim() || null;
   const card_theme = $('ae-theme').value;
   const card_bg = $('ae-bg').value;
 
@@ -812,7 +852,7 @@ $('add-employee-form').addEventListener('submit', async (e) => {
     full_name,
     email,
     role: 'employee',
-    designation, department, mobile, card_theme, card_bg
+    designation, department, mobile, village, block, card_theme, card_bg
   });
 
   if (profileError) {
@@ -1731,6 +1771,7 @@ async function loadEmployeeData() {
   renderHolidayWidget();
   renderEmployeeStatCards();
   await loadMyFiles();
+  if (typeof loadMySurveys === 'function') await loadMySurveys();
   await checkDeadlineNotifications();
   await loadNotifications();
   loadRecentActivityFeed();
@@ -2822,6 +2863,8 @@ function openEmployeeDrawer(emp) {
   $('drawer-department').textContent = emp.department || '—';
   $('drawer-email').textContent = emp.email || '—';
   $('drawer-mobile').textContent = emp.mobile || '—';
+  if ($('drawer-village')) $('drawer-village').textContent = emp.village || '—';
+  if ($('drawer-block')) $('drawer-block').textContent = emp.block || '—';
   $('drawer-attendance-input').value = (emp.attendance_pct ?? '');
   $('drawer-attendance-msg').textContent = '';
 
@@ -3429,7 +3472,7 @@ function getStoragePathFromUrl(fileUrl) {
   return null;
 }
 
-async function uploadFileToStorage(rawFile, pathPrefix) {
+async function uploadFileToStorage(rawFile, pathPrefix, options = {}) {
   const kind = classifyFile(rawFile);
   if (!kind) {
     throw new Error('Only image files (JPEG, PNG) or PDF documents are supported.');
@@ -3437,7 +3480,9 @@ async function uploadFileToStorage(rawFile, pathPrefix) {
 
   let fileToUpload = rawFile;
   if (kind === 'image') {
-    fileToUpload = await compressImage(rawFile);
+    const maxDimension = options.maxDimension || 1600;
+    const quality = typeof options.quality === 'number' ? options.quality : 0.7;
+    fileToUpload = await compressImage(rawFile, maxDimension, quality);
   } else if (kind === 'pdf') {
     if (fileToUpload.size > MAX_PDF_BYTES) {
       throw new Error(`PDF is too large (${formatBytes(fileToUpload.size)}). Maximum allowed size is 5 MB.`);
@@ -3998,6 +4043,9 @@ async function loadBossStorageData() {
 
   bossStorageFilesCache = files || [];
   renderBossStorageView();
+  if (typeof loadBossSurveyStoragePhotos === 'function') {
+    await loadBossSurveyStoragePhotos();
+  }
 }
 
 function renderBossStorageView() {
@@ -5497,6 +5545,7 @@ try {
 let nativePushListenersAttached = false;
 let pendingNotificationTaskId = null;
 let pendingNotificationNoticeId = null;
+let pendingNotificationSurveyId = null;
 let pendingNotificationType = null;
 
 function isNativeApp() {
@@ -5566,15 +5615,18 @@ function setupNativePushListeners() {
     }
   });
 
-  // User tapped notification: open full task detail view, announcement, or dashboard
+  // User tapped notification: open full task detail view, announcement, survey, or dashboard
   Push.addListener('pushNotificationActionPerformed', (action) => {
     const data = action?.notification?.data || {};
     const taskId = data.task_id || data.taskId || null;
     const noticeId = data.notice_id || data.noticeId || null;
+    const surveyId = data.survey_id || data.surveyId || null;
     const notifType = data.type || null;
 
     if (currentUser && currentProfile) {
-      if (notifType === 'meeting_reminder' || notifType === 'announcement' || (noticeId && !taskId)) {
+      if (surveyId && typeof openSurveyFromNotification === 'function') {
+        openSurveyFromNotification(surveyId);
+      } else if (notifType === 'meeting_reminder' || notifType === 'announcement' || (noticeId && !taskId)) {
         highlightAnnouncement(noticeId);
       } else if (taskId) {
         openTaskDetail(taskId, { source: 'notification' });
@@ -5584,6 +5636,7 @@ function setupNativePushListeners() {
     } else {
       pendingNotificationTaskId = taskId || null;
       pendingNotificationNoticeId = noticeId || null;
+      pendingNotificationSurveyId = surveyId || null;
       pendingNotificationType = notifType || null;
     }
   });
@@ -5704,7 +5757,7 @@ async function sendTestPushNotification() {
 async function registerServiceWorker() {
   if (!pushSupported()) return null;
   try {
-    return await navigator.serviceWorker.register('sw.js');
+    return await navigator.serviceWorker.register('sw.js?v=2');
   } catch (e) {
     console.warn('Service worker registration failed (this is fine if you have not set up sw.js yet):', e.message);
     return null;
@@ -5958,7 +6011,8 @@ async function loadNotifications(limit = notifDisplayLimit) {
 const NOTIF_ICON = {
   task_assigned: '🔴', task_reassigned: '🔄', task_accepted: '🟢', task_started: '🟡', task_completed: '🟢',
   comment: '💬', deadline_tomorrow: '🟡', overdue: '⚠️', employee_added: '🔵',
-  announcement: '📢', meeting_reminder: '📅'
+  announcement: '📢', meeting_reminder: '📅',
+  survey_assigned: '📊', survey_reminder: '⏰'
 };
 
 function timeAgo(dateStr) {
@@ -6053,7 +6107,7 @@ function renderNotificationBell() {
       <div class="notif-day-header">${escapeHtml(g.label)}</div>
       <div class="notif-day-items">
         ${g.items.map(n => `
-          <div class="notif-row ${n.read ? '' : 'unread'}" data-notif-id="${n.id}" data-task-id="${n.task_id || ''}" data-notice-id="${n.notice_id || ''}" data-notif-type="${n.type || ''}" role="button" tabindex="0">
+          <div class="notif-row ${n.read ? '' : 'unread'}" data-notif-id="${n.id}" data-task-id="${n.task_id || ''}" data-notice-id="${n.notice_id || ''}" data-survey-id="${n.survey_id || ''}" data-notif-type="${n.type || ''}" role="button" tabindex="0">
             <span class="notif-icon">${NOTIF_ICON[n.type] || '🔔'}</span>
             <div class="notif-info">
               <div class="notif-title">${escapeHtml(n.title)}</div>
@@ -6076,6 +6130,7 @@ function renderNotificationBell() {
       const id = row.dataset.notifId;
       const taskId = row.dataset.taskId;
       const noticeId = row.dataset.noticeId;
+      const surveyId = row.dataset.surveyId;
       const notifType = row.dataset.notifType;
       const n = notificationsCache.find(x => x.id === id);
       if (n && !n.read) {
@@ -6084,7 +6139,9 @@ function renderNotificationBell() {
         await sb.from('notifications').update({ read: true }).eq('id', id);
       }
       $('notif-panel')?.classList.add('hidden');
-      if (notifType === 'meeting_reminder' || notifType === 'announcement' || (noticeId && !taskId)) {
+      if (surveyId && typeof openSurveyFromNotification === 'function') {
+        openSurveyFromNotification(surveyId);
+      } else if (notifType === 'meeting_reminder' || notifType === 'announcement' || (noticeId && !taskId)) {
         highlightAnnouncement(noticeId);
       } else if (taskId) {
         openTaskDetail(taskId, { source: 'notification' });
@@ -6241,6 +6298,7 @@ const SIDEBAR_NAV = {
     { page: 'dashboard', label: 'Dashboard', icon: '🏠' },
     { page: 'tasks', label: 'Tasks', icon: '📋' },
     { page: 'employees', label: 'Employees', icon: '👥' },
+    { page: 'surveys', label: 'Surveys', icon: '📊' },
     { page: 'calendar', label: 'Calendar', icon: '📅' },
     { page: 'activity', label: 'Recent Activity', icon: '⚡' },
     { page: 'storage', label: 'Storage', icon: '💾' }
@@ -6248,6 +6306,7 @@ const SIDEBAR_NAV = {
   employee: [
     { page: 'dashboard', label: 'Dashboard', icon: '🏠' },
     { page: 'inbox', label: 'Work Inbox', icon: '📥', badgeId: 'my-task-count' },
+    { page: 'surveys', label: 'Surveys', icon: '📊', badgeId: 'snb-badge-surveys-src' },
     { page: 'calendar', label: 'Calendar', icon: '📅' },
     { page: 'activity', label: 'Recent Activity', icon: '⚡' },
     { page: 'files', label: 'My Files', icon: '📄' },
@@ -6278,6 +6337,7 @@ function showPage(pageName, pushToHistory = true) {
     tasks: 'Tasks',
     inbox: 'Work Inbox',
     employees: 'Employees',
+    surveys: 'Surveys',
     calendar: 'Calendar',
     activity: 'Recent Activity',
     storage: 'Storage',
@@ -6297,6 +6357,8 @@ function showPage(pageName, pushToHistory = true) {
     renderSettingsPage();
   } else if (pageName === 'inbox') {
     renderWorkInbox();
+  } else if (pageName === 'surveys' && typeof renderSurveysPage === 'function') {
+    renderSurveysPage();
   }
 
   // Ensure top and bottom navigation bars are visible upon navigating
@@ -6313,6 +6375,7 @@ const BOTTOM_NAV = {
   employee: [
     { page: 'dashboard', label: 'Dashboard', icon: '🏠' },
     { page: 'inbox', label: 'Work Inbox', icon: '📥', badgeId: 'bnav-badge-inbox' },
+    { page: 'surveys', label: 'Surveys', icon: '📊', badgeId: 'bnav-badge-surveys' },
     { page: 'files', label: 'My Files', icon: '📁' },
     { page: 'tools', label: 'Tools', icon: '🛠️' }
   ],
@@ -7579,7 +7642,7 @@ function renderSettingsPage() {
   const aboutApp = $('set-about-app');
   if (aboutApp) aboutApp.textContent = BRAND?.APP_NAME || 'Work Management';
   const aboutDept = $('set-about-dept');
-  if (aboutDept) aboutDept.textContent = BRAND?.DEPARTMENT_NAME || 'EDC Department';
+  if (aboutDept) aboutDept.textContent = BRAND?.DEPARTMENT_NAME || 'Work Management';
   const aboutVer = $('set-about-version');
   if (aboutVer) aboutVer.textContent = '1.0.0';
 
@@ -7623,6 +7686,10 @@ function handleAppBackButton() {
 
   // 1. Close any open modals
   const openModals = [
+    'survey-photo-modal',
+    'survey-fill-modal',
+    'survey-builder-modal',
+    'csv-import-modal',
     'manage-holidays-modal',
     'add-employee-modal',
     'history-modal',

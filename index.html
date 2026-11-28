@@ -3,19 +3,25 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
-<title>Work Management — Task Tracker</title>
+<title>Work Management — Task &amp; Report Portal</title>
+<meta name="description" content="Work Management portal for daily task tracking, team collaboration, field survey reports, announcements, and office holiday schedules.">
+<!-- Allow search indexing of the public landing page. To block search indexing, change content="index, follow" to content="noindex, nofollow". -->
+<meta name="robots" content="index, follow">
+<meta property="og:title" content="Work Management — Task &amp; Report Portal">
+<meta property="og:description" content="Organise daily tasks, collect field reports, and stay aligned across web and mobile with Work Management.">
+<meta property="og:type" content="website">
 <link rel="icon" type="image/x-icon" href="favicon.ico">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png">
 <link rel="apple-touch-icon" sizes="180x180" href="favicon-180.png">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=2">
 <style>
   #app-splash {
     position: fixed; inset: 0; z-index: 99999; background: #0b1121;
     display: flex; align-items: center; justify-content: center; flex-direction: column;
   }
   #app-splash.hidden { display: none !important; }
-  #auth-view.hidden, #app-view.hidden { display: none !important; }
+  #landing-view.hidden, #auth-view.hidden, #app-view.hidden { display: none !important; }
 </style>
 <script type="module" src="https://unpkg.com/@google/model-viewer@3.4.0/dist/model-viewer.min.js"></script>
 </head>
@@ -27,6 +33,241 @@
     <img src="branding/app-icon-prepared.png" alt="Logo" class="app-splash-logo" onerror="this.onerror=null;this.src='favicon-192.png';">
     <div class="app-splash-spinner"></div>
   </div>
+</div>
+
+<!-- ========================= PUBLIC LANDING PAGE ========================= -->
+<div id="landing-view" class="hidden">
+  <a href="#lp-main-content" class="lp-skip-link" id="lp-skip-link">Skip to main content</a>
+
+  <header class="lp-header" id="lp-home">
+    <div class="lp-container lp-header-inner">
+      <a href="#lp-home" class="lp-brand" aria-label="Work Management Home">
+        <svg class="lp-logo-svg" width="32" height="32" viewBox="0 0 36 36" fill="none" aria-hidden="true">
+          <defs>
+            <linearGradient id="wmHexGrad" x1="4" y1="2" x2="32" y2="34" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#8B5CF6"/>
+              <stop offset="100%" stop-color="#4F46E5"/>
+            </linearGradient>
+          </defs>
+          <path d="M18 2.5L31.4 10.25V25.75L18 33.5L4.6 25.75V10.25L18 2.5Z" fill="url(#wmHexGrad)" stroke="#C4B5FD" stroke-width="1.5"/>
+          <path d="M12.2 18.4L16.1 22.3L24.2 14.2" stroke="#FFFFFF" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span class="lp-brand-name">Work Management</span>
+      </a>
+
+      <nav class="lp-nav" id="lp-nav-links" aria-label="Primary navigation">
+        <a href="#lp-home" id="lp-nav-home">Home</a>
+        <a href="#lp-features" id="lp-nav-features">Features</a>
+        <a href="#lp-calendar" id="lp-nav-calendar">Calendar</a>
+        <a href="#lp-about" id="lp-nav-about">About</a>
+        <a href="#lp-contact" id="lp-nav-help">Help</a>
+        <a href="#lp-contact" id="lp-nav-contact">Contact</a>
+      </nav>
+
+      <div class="lp-header-actions">
+        <div class="lp-a11y-group" role="group" aria-label="Text size">
+          <button type="button" class="lp-ctrl-btn" id="lp-size-sm" aria-label="Decrease text size">A-</button>
+          <button type="button" class="lp-ctrl-btn is-active" id="lp-size-md" aria-label="Default text size">A</button>
+          <button type="button" class="lp-ctrl-btn" id="lp-size-lg" aria-label="Increase text size">A+</button>
+        </div>
+        <button type="button" class="lp-ctrl-btn" id="lp-contrast-btn" aria-pressed="false" aria-label="Toggle high contrast mode">
+          <span aria-hidden="true">◐</span> <span class="lp-hide-xs" id="lp-contrast-label">Contrast</span>
+        </button>
+        <button type="button" class="lp-ctrl-btn lp-lang-btn" id="lp-lang-btn" aria-label="Switch language to Hindi">हिंदी</button>
+        <button type="button" class="lp-btn lp-btn-primary lp-btn-sm" id="lp-header-login">Login</button>
+        <button type="button" class="lp-menu-btn" id="lp-menu-btn" aria-expanded="false" aria-controls="lp-nav-links" aria-label="Open navigation menu">☰</button>
+      </div>
+    </div>
+  </header>
+
+  <main id="lp-main-content">
+    <!-- Hero -->
+    <section class="lp-hero" aria-labelledby="lp-hero-h1">
+      <div class="lp-hero-glow lp-hero-glow-1" aria-hidden="true"></div>
+      <div class="lp-hero-glow lp-hero-glow-2" aria-hidden="true"></div>
+      <img src="images/hero-bg.webp" alt="" class="lp-hero-bg-img" width="1600" height="900" loading="lazy" onerror="this.style.display='none'">
+
+      <div class="lp-container lp-hero-grid">
+        <div class="lp-hero-copy lp-reveal">
+          <div class="lp-eyebrow" id="lp-hero-eyebrow">Work Management Portal</div>
+          <h1 id="lp-hero-h1">
+            <span id="lp-hero-title-start">Organise daily tasks with </span>
+            <span class="lp-gradient-word" id="lp-hero-title-accent">clarity</span>
+            <span id="lp-hero-title-end"> and accountability</span>
+          </h1>
+          <p class="lp-hero-tagline" id="lp-hero-tagline">One workspace for assignments, field reports, announcements, and holiday schedules.</p>
+          <p class="lp-hero-desc" id="lp-hero-desc">Assign tasks with clear deadlines, collect village-wise survey reports with photos, and keep every team member informed across web and mobile.</p>
+          <div class="lp-hero-ctas">
+            <button type="button" class="lp-btn lp-btn-primary" id="lp-hero-login-btn">Login</button>
+            <a href="#lp-features" class="lp-btn lp-btn-ghost" id="lp-hero-learn-btn">Learn more</a>
+          </div>
+        </div>
+
+        <div class="lp-hero-preview lp-reveal" aria-label="Sample workspace preview">
+          <div class="lp-pv-card">
+            <div class="lp-pv-topbar">
+              <div class="lp-pv-dots" aria-hidden="true"><span></span><span></span><span></span></div>
+              <div class="lp-pv-title" id="lp-pv-window-title">Work Management — Sample Workspace</div>
+              <span class="lp-pv-badge" id="lp-pv-badge">Sample Preview</span>
+            </div>
+            <div class="lp-pv-body">
+              <div class="lp-pv-col-title" id="lp-pv-col-tasks">Active Assignments (Sample)</div>
+              <div class="lp-pv-task">
+                <div>
+                  <div class="lp-pv-task-title" id="lp-pv-t1-title">Field Inspection Checklist</div>
+                  <div class="lp-pv-task-meta" id="lp-pv-t1-meta">Assigned to Rajesh Verma · Due Friday</div>
+                </div>
+                <span class="lp-pv-pill is-progress" id="lp-pv-t1-status">In Progress</span>
+              </div>
+              <div class="lp-pv-task">
+                <div>
+                  <div class="lp-pv-task-title" id="lp-pv-t2-title">Monthly Block Summary</div>
+                  <div class="lp-pv-task-meta" id="lp-pv-t2-meta">Assigned to Sunita Devi · Due Monday</div>
+                </div>
+                <span class="lp-pv-pill is-accepted" id="lp-pv-t2-status">Accepted</span>
+              </div>
+              <div class="lp-pv-task">
+                <div>
+                  <div class="lp-pv-task-title" id="lp-pv-t3-title">Water Point Photo Survey</div>
+                  <div class="lp-pv-task-meta" id="lp-pv-t3-meta">Assigned to Amit Kumar · Completed</div>
+                </div>
+                <span class="lp-pv-pill is-done" id="lp-pv-t3-status">Done</span>
+              </div>
+              <div class="lp-pv-notice">
+                <span class="lp-pv-notice-tag" id="lp-pv-notice-label">Announcement</span>
+                <span id="lp-pv-notice-text">Weekly review meeting scheduled for Monday at 10:30 AM.</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Features (5 single-line cards) -->
+    <section class="lp-section" id="lp-features" aria-labelledby="lp-features-heading">
+      <div class="lp-container">
+        <div class="lp-section-head">
+          <h2 id="lp-features-heading">Built for everyday coordination</h2>
+          <p id="lp-features-sub">Everything your office needs in one clean workspace.</p>
+        </div>
+        <div class="lp-features-grid" id="lp-features-grid"></div>
+      </div>
+    </section>
+
+    <!-- Calendar + Upcoming Holidays -->
+    <section class="lp-section lp-section-alt" id="lp-calendar" aria-labelledby="lp-cal-heading">
+      <div class="lp-container">
+        <div class="lp-section-head">
+          <h2 id="lp-cal-heading">Office Holiday Calendar</h2>
+          <p id="lp-cal-sub">Read-only monthly schedule with gazetted, restricted, and weekly off days.</p>
+        </div>
+        <div class="lp-cal-layout">
+          <div class="lp-cal-card lp-reveal">
+            <div class="lp-cal-nav">
+              <button type="button" class="lp-ctrl-btn" id="lp-cal-prev">‹ Prev</button>
+              <h3 class="lp-cal-month-label" id="lp-cal-month-label">November 2026</h3>
+              <button type="button" class="lp-ctrl-btn" id="lp-cal-next">Next ›</button>
+            </div>
+            <div class="lp-cal-weekdays" id="lp-cal-weekdays"></div>
+            <div class="lp-cal-days" id="lp-cal-days"></div>
+            <div class="lp-cal-legend">
+              <span><i class="lp-leg-dot is-gaz"></i><span id="lp-leg-gaz">Gazetted</span></span>
+              <span><i class="lp-leg-dot is-res"></i><span id="lp-leg-res">Restricted</span></span>
+              <span><i class="lp-leg-dot is-wk"></i><span id="lp-leg-wk">Sunday / 2nd Sat</span></span>
+            </div>
+          </div>
+          <div class="lp-upcoming-card lp-reveal">
+            <h3 id="lp-upcoming-title">Upcoming Holidays</h3>
+            <div class="lp-upcoming-list" id="lp-upcoming-list"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Work Smarter, Achieve More (Device Mockup + Checklist) -->
+    <section class="lp-section" id="lp-about" aria-labelledby="lp-about-heading">
+      <div class="lp-container lp-about-grid">
+        <div class="lp-devices-wrap lp-reveal" aria-hidden="true">
+          <div class="lp-laptop-frame">
+            <div class="lp-laptop-screen">
+              <div class="lp-mock-bar"><span></span><span></span><span></span></div>
+              <div class="lp-mock-layout">
+                <div class="lp-mock-sidebar"></div>
+                <div class="lp-mock-main">
+                  <div class="lp-mock-row is-wide"></div>
+                  <div class="lp-mock-cards">
+                    <div></div><div></div><div></div>
+                  </div>
+                  <div class="lp-mock-row"></div>
+                  <div class="lp-mock-row"></div>
+                </div>
+              </div>
+            </div>
+            <div class="lp-laptop-base"></div>
+          </div>
+          <div class="lp-phone-frame">
+            <div class="lp-phone-notch"></div>
+            <div class="lp-phone-screen">
+              <div class="lp-mock-row is-wide"></div>
+              <div class="lp-mock-row"></div>
+              <div class="lp-mock-row"></div>
+            </div>
+          </div>
+          <img src="images/team.webp" alt="Team workspace" class="lp-team-photo" width="420" height="240" loading="lazy" onerror="this.style.display='none'">
+          <div class="lp-mockup-caption" id="lp-mockup-caption">Works smoothly on desktop browsers and mobile devices</div>
+        </div>
+
+        <div class="lp-about-copy lp-reveal">
+          <h2 id="lp-about-heading">Work Smarter, Achieve More</h2>
+          <p class="lp-about-sub" id="lp-about-sub">Designed for supervisors and field staff to stay aligned without paperwork delays.</p>
+          <ul class="lp-checklist" id="lp-about-checklist"></ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- Latest Updates -->
+    <section class="lp-section lp-section-alt" id="lp-updates" aria-labelledby="lp-updates-heading">
+      <div class="lp-container">
+        <div class="lp-section-head">
+          <h2 id="lp-updates-heading">Latest Updates</h2>
+          <p id="lp-updates-sub">Public announcements and recent portal improvements.</p>
+        </div>
+        <div class="lp-updates-grid" id="lp-updates-grid"></div>
+      </div>
+    </section>
+
+    <!-- Closing CTA -->
+    <section class="lp-section" aria-labelledby="lp-cta-heading">
+      <div class="lp-container">
+        <div class="lp-cta-card lp-reveal">
+          <h2 id="lp-cta-heading">Ready to get started?</h2>
+          <p id="lp-cta-desc">Sign in with your registered email or 10-digit mobile number to open your Work Management dashboard.</p>
+          <button type="button" class="lp-btn lp-btn-primary" id="lp-cta-btn">Login to Work Management</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Contact & Help -->
+    <section class="lp-section lp-section-alt" id="lp-contact" aria-labelledby="lp-contact-heading">
+      <div class="lp-container">
+        <div class="lp-contact-card lp-reveal">
+          <div class="lp-section-head" style="text-align:left;margin-bottom:18px;">
+            <h2 id="lp-contact-heading">Help &amp; Contact</h2>
+            <p id="lp-contact-sub">Reach out to your office coordinator for account access or assistance.</p>
+          </div>
+          <div class="lp-contact-list" id="lp-contact-list"></div>
+          <p class="lp-help-note" id="lp-help-note">Forgot your password or need a new account? Contact your office administrator listed above.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="lp-footer">
+    <div class="lp-container lp-footer-inner">
+      <span id="lp-footer-note">Authorised users only.</span>
+      <span id="lp-footer-version">Work Management · v1.0.0</span>
+    </div>
+  </footer>
 </div>
 
 <!-- ========================= AUTH ========================= -->
@@ -61,8 +302,11 @@
         <div class="auth-card auth-card-glass">
 
           <div class="brand-mark auth-card-brand">
-            <span class="brand-mark-icon">▣</span>
-            <span class="brand">E-OFFICE</span>
+            <svg class="wm-brand-svg" width="26" height="26" viewBox="0 0 36 36" fill="none" aria-hidden="true">
+              <path d="M18 2.5L31.4 10.25V25.75L18 33.5L4.6 25.75V10.25L18 2.5Z" fill="#7C3AED" stroke="#C4B5FD" stroke-width="1.5"/>
+              <path d="M12.2 18.4L16.1 22.3L24.2 14.2" stroke="#FFFFFF" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <span class="brand">Work Management</span>
           </div>
 
           <!-- Login form -->
@@ -71,8 +315,8 @@
             <h1>Log in</h1>
             <form id="login-form">
               <div class="field">
-                <label>Email</label>
-                <input type="email" id="login-email" required autocomplete="username" placeholder="you@company.com">
+                <label>Email or Mobile</label>
+                <input type="text" id="login-email" required autocomplete="username" placeholder="you@company.com or 10-digit mobile">
               </div>
               <div class="field">
                 <label>Password</label>
@@ -84,6 +328,9 @@
             <div class="auth-toggle">
               First time setting up this site?
               <button class="btn-link" id="show-signup">Create the boss account</button>
+            </div>
+            <div class="auth-back-home-wrap">
+              <button type="button" class="btn-link" id="auth-back-home-btn">← Back to home</button>
             </div>
           </div>
 
@@ -128,10 +375,13 @@
     <!-- ---------- SIDEBAR ---------- -->
     <aside class="sidebar" id="sidebar">
       <div class="sidebar-brand">
-        <span class="brand-mark-icon">▣</span>
+        <svg class="wm-brand-svg" width="26" height="26" viewBox="0 0 36 36" fill="none" aria-hidden="true">
+          <path d="M18 2.5L31.4 10.25V25.75L18 33.5L4.6 25.75V10.25L18 2.5Z" fill="#7C3AED" stroke="#C4B5FD" stroke-width="1.5"/>
+          <path d="M12.2 18.4L16.1 22.3L24.2 14.2" stroke="#FFFFFF" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
         <span class="brand-text">
-          <span class="brand">EDC</span>
-          <span class="brand-sub">WORK MANAGEMENT</span>
+          <span class="brand">Work Management</span>
+          <span class="brand-sub" style="display:none;"></span>
         </span>
         <button type="button" class="sidebar-collapse-btn" id="sidebar-collapse-btn" title="Collapse sidebar">◀</button>
       </div>
@@ -537,7 +787,10 @@
       <div class="panel">
         <h2>Employees <span class="tag" id="employee-count-tag">0</span></h2>
         <div class="id-card-grid" id="employee-list"></div>
-        <button class="btn-secondary" id="open-add-employee" style="margin-top:14px;">+ Add new employee</button>
+        <div class="emp-actions-row">
+          <button type="button" class="btn-secondary" id="open-add-employee">+ Add new employee</button>
+          <button type="button" class="btn-secondary" id="open-csv-import">📥 Import from CSV</button>
+        </div>
       </div>
     </div>
 
@@ -595,6 +848,70 @@
               <tr><td colspan="5" style="text-align:center;color:var(--slate);">No files uploaded yet.</td></tr>
             </tbody>
           </table>
+        </div>
+
+        <div class="storage-files-header" style="margin-top:28px;">
+          <h3 style="margin:0;">📊 Survey Photos <span class="tag" id="storage-survey-photos-count">0 photos</span></h3>
+        </div>
+        <p class="tool-note" style="margin:8px 0 14px 0;">Photos submitted in Surveys / Report Collection. Deleting a survey also deletes all of its photos.</p>
+        <div class="table-responsive">
+          <table class="storage-table">
+            <thead>
+              <tr>
+                <th>Photo / Survey</th>
+                <th>Employee</th>
+                <th>File Size</th>
+                <th>Uploaded</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="storage-survey-photos-tbody">
+              <tr><td colspan="5" style="text-align:center;color:var(--slate);">No survey photos uploaded yet.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- BOSS SURVEYS PAGE -->
+    <div class="app-page" data-page-group="surveys">
+      <div class="panel survey-page-panel">
+        <div class="survey-page-header">
+          <div>
+            <h2 style="margin:0;">📊 Surveys / Report Collection <span class="tag" id="boss-surveys-count">0</span></h2>
+            <p class="tool-note" style="margin:4px 0 0 0;">Create custom forms, send to Panchayat Sahayaks, track submissions, and export reports.</p>
+          </div>
+          <button type="button" class="btn-primary btn-gradient" id="open-survey-builder-btn">➕ Create Survey</button>
+        </div>
+
+        <div id="boss-surveys-list" class="survey-cards-grid" style="margin-top:16px;"></div>
+
+        <div id="boss-survey-detail" class="survey-detail-wrap hidden" style="margin-top:18px;">
+          <div class="survey-detail-topbar">
+            <button type="button" class="btn-secondary btn-sm" id="survey-detail-back-btn">← Back to Surveys</button>
+            <div class="survey-detail-actions">
+              <button type="button" class="btn-secondary btn-sm" id="survey-detail-toggle-status-btn">Close Survey</button>
+              <button type="button" class="btn-secondary btn-sm" id="survey-detail-duplicate-btn">📋 Duplicate</button>
+              <button type="button" class="btn-secondary btn-sm survey-btn-danger" id="survey-detail-delete-btn">🗑️ Delete</button>
+            </div>
+          </div>
+
+          <div class="survey-detail-header-card">
+            <div class="survey-detail-title-row">
+              <h3 id="survey-detail-title" style="margin:0;"></h3>
+              <span class="survey-status-pill" id="survey-detail-status-pill">Open</span>
+            </div>
+            <p id="survey-detail-desc" class="survey-detail-desc"></p>
+            <div id="survey-detail-meta" class="survey-detail-meta"></div>
+          </div>
+
+          <div class="survey-detail-tabs">
+            <button type="button" class="survey-tab-btn active" data-survey-tab="tracker">📋 Tracker</button>
+            <button type="button" class="survey-tab-btn" data-survey-tab="results">📈 Results &amp; Export</button>
+          </div>
+
+          <div id="survey-tab-tracker" class="survey-tab-pane"></div>
+          <div id="survey-tab-results" class="survey-tab-pane hidden"></div>
         </div>
       </div>
     </div>
@@ -798,6 +1115,26 @@
           </form>
 
           <div class="my-files-grid" id="my-files-grid" style="margin-top:20px;"></div>
+        </div>
+      </div>
+
+      <!-- EMPLOYEE SURVEYS PAGE -->
+      <div class="app-page" data-page-group="surveys">
+        <div class="panel survey-page-panel">
+          <div class="survey-page-header">
+            <div>
+              <h2 style="margin:0;">📊 My Surveys <span class="tag" id="emp-surveys-count">0</span></h2>
+              <p class="tool-note" style="margin:4px 0 0 0;">Assigned field reports &amp; surveys to submit.</p>
+            </div>
+          </div>
+
+          <div class="survey-filter-tabs" id="emp-survey-tabs" style="margin-top:14px;">
+            <button type="button" class="survey-filter-tab active" data-emp-survey-tab="pending">Pending <span class="survey-tab-badge" id="emp-survey-badge-pending">0</span></button>
+            <button type="button" class="survey-filter-tab" data-emp-survey-tab="submitted">Submitted <span class="survey-tab-badge" id="emp-survey-badge-submitted">0</span></button>
+            <button type="button" class="survey-filter-tab" data-emp-survey-tab="closed">Closed <span class="survey-tab-badge" id="emp-survey-badge-closed">0</span></button>
+          </div>
+
+          <div id="emp-surveys-list" class="survey-cards-grid" style="margin-top:14px;"></div>
         </div>
       </div>
     </div>
@@ -1212,6 +1549,16 @@
         <label>Mobile</label>
         <input type="tel" id="ae-mobile" placeholder="e.g. 98765 43210">
       </div>
+      <div class="row2">
+        <div class="field">
+          <label for="ae-village">Village (optional)</label>
+          <input type="text" id="ae-village" placeholder="e.g. Rampur">
+        </div>
+        <div class="field">
+          <label for="ae-block">Block (optional)</label>
+          <input type="text" id="ae-block" placeholder="e.g. Sadar">
+        </div>
+      </div>
 
       <div class="field">
         <label>ID card theme</label>
@@ -1395,6 +1742,14 @@
         <label>Mobile</label>
         <div class="drawer-value" id="drawer-mobile">—</div>
       </div>
+      <div class="drawer-section">
+        <label>Village</label>
+        <div class="drawer-value" id="drawer-village">—</div>
+      </div>
+      <div class="drawer-section">
+        <label>Block</label>
+        <div class="drawer-value" id="drawer-block">—</div>
+      </div>
 
       <div class="drawer-section">
         <label>Attendance <span class="hint">tracked in your external system — update manually</span></label>
@@ -1405,6 +1760,187 @@
         </div>
         <div class="msg" id="drawer-attendance-msg"></div>
       </div>
+    </div>
+  </div>
+</div>
+
+<!-- ---------- Bulk Import Employees (CSV) modal ---------- -->
+<div id="csv-import-modal" class="modal-backdrop hidden">
+  <div class="modal modal-wide csv-import-dialog">
+    <div class="mh-header">
+      <div class="mh-header-left">
+        <h2>📥 Import Employees from CSV</h2>
+      </div>
+      <button type="button" class="btn-secondary btn-small" id="csv-close-btn" aria-label="Close" title="Close">&times;</button>
+    </div>
+
+    <div class="csv-rate-notice">
+      <strong>Sign-up rate limit note:</strong> Supabase limits new sign-ups (~30 per 5 minutes per IP). Imports run one account at a time and automatically pause and retry if rate-limited. To raise this temporarily, open <strong>Supabase Dashboard &rarr; Authentication &rarr; Rate Limits</strong>.
+    </div>
+
+    <div class="row2">
+      <div class="field">
+        <label for="csv-temp-password">Temporary password (min 6 chars)</label>
+        <input type="text" id="csv-temp-password" minlength="6" placeholder="Shared initial password">
+      </div>
+      <div class="field">
+        <label for="csv-designation">Default designation</label>
+        <input type="text" id="csv-designation" value="Panchayat Sahayak" placeholder="Panchayat Sahayak">
+      </div>
+    </div>
+
+    <div class="row2">
+      <div class="field">
+        <label for="csv-domain">Login domain (for blank email)</label>
+        <input type="text" id="csv-domain" placeholder="e.g. workmanagement.in">
+      </div>
+      <div class="field">
+        <label for="csv-file-input">Upload CSV file (optional)</label>
+        <input type="file" id="csv-file-input" accept=".csv,text/csv">
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="csv-paste-input">Or paste CSV rows (name, mobile, village, block, email)</label>
+      <textarea id="csv-paste-input" rows="5" class="mh-textarea" placeholder="name,mobile,village,block,email&#10;रमेश कुमार,9876543210,रामपुर,सदर,&#10;Sunita Devi,9876543211,Alipur,Nawabganj,sunita@example.com"></textarea>
+    </div>
+
+    <div class="csv-toolbar">
+      <button type="button" class="btn-secondary" id="csv-preview-btn">Validate &amp; Preview</button>
+      <button type="button" class="btn-primary hidden" id="csv-start-btn">Start Import</button>
+      <button type="button" class="btn-danger-outline hidden" id="csv-stop-btn">Stop</button>
+      <button type="button" class="btn-secondary hidden" id="csv-download-failures-btn">Download Failure List (CSV)</button>
+    </div>
+
+    <div class="csv-progress-wrap hidden" id="csv-progress-wrap">
+      <div class="csv-progress-header">
+        <span id="csv-progress-label">Ready</span>
+        <span id="csv-progress-counts">0 / 0</span>
+      </div>
+      <div class="storage-progress-bar">
+        <div class="storage-progress-fill" id="csv-progress-fill" style="width:0%;"></div>
+      </div>
+      <div class="csv-progress-status" id="csv-progress-status"></div>
+    </div>
+
+    <div class="mh-preview-box csv-preview-box hidden" id="csv-preview-box">
+      <div id="csv-preview-summary" class="csv-preview-summary"></div>
+      <div class="csv-table-scroll">
+        <table class="mh-table csv-preview-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Name</th>
+              <th>Mobile</th>
+              <th>Village</th>
+              <th>Block</th>
+              <th>Login Email</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody id="csv-preview-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="msg" id="csv-msg"></div>
+
+    <div class="modal-actions" style="margin-top:14px;">
+      <button type="button" class="btn-secondary" id="csv-footer-close-btn">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- ---------- Survey Builder Modal (Boss) ---------- -->
+<div id="survey-builder-modal" class="modal-backdrop hidden">
+  <div class="modal modal-wide survey-builder-dialog">
+    <div class="modal-header-row">
+      <h2 id="sb-modal-title">📊 Create Survey</h2>
+      <button type="button" class="btn-close" id="sb-close-btn" aria-label="Close">&times;</button>
+    </div>
+
+    <div class="field">
+      <label for="sb-title">Survey Title <span class="req">*</span></label>
+      <input type="text" id="sb-title" placeholder="e.g. Shauchalay Condition Report">
+    </div>
+
+    <div class="row2">
+      <div class="field">
+        <label for="sb-description">Instructions / Description (optional)</label>
+        <input type="text" id="sb-description" placeholder="Short instructions for Panchayat Sahayaks">
+      </div>
+      <div class="field">
+        <label for="sb-deadline">Deadline Date (optional)</label>
+        <input type="date" id="sb-deadline">
+      </div>
+    </div>
+
+    <div class="sb-section">
+      <div class="sb-section-head">
+        <h3>Questions <span class="tag" id="sb-q-count">0</span></h3>
+        <button type="button" class="btn-secondary btn-sm" id="sb-add-question-btn">➕ Add Question</button>
+      </div>
+      <div id="sb-questions-list" class="sb-questions-list"></div>
+    </div>
+
+    <div class="sb-section">
+      <div class="sb-section-head">
+        <h3>Recipients <span class="tag" id="sb-rec-count">0 selected</span></h3>
+        <div class="sb-rec-quick-btns">
+          <button type="button" class="btn-secondary btn-sm" id="sb-rec-select-all">Select All</button>
+          <button type="button" class="btn-secondary btn-sm" id="sb-rec-clear">Clear</button>
+        </div>
+      </div>
+      <div id="sb-block-chips" class="sb-block-chips"></div>
+      <input type="text" id="sb-rec-search" placeholder="Search by name, village, or block..." style="margin-bottom:8px;">
+      <div id="sb-recipients-list" class="sb-recipients-list"></div>
+    </div>
+
+    <div class="msg" id="sb-msg"></div>
+
+    <div class="modal-actions">
+      <button type="button" class="btn-secondary" id="sb-cancel-btn">Cancel</button>
+      <button type="button" class="btn-primary btn-gradient" id="sb-send-btn">🚀 Send Survey</button>
+    </div>
+  </div>
+</div>
+
+<!-- ---------- Survey Fill Modal (Employee) ---------- -->
+<div id="survey-fill-modal" class="modal-backdrop hidden">
+  <div class="modal modal-wide survey-fill-dialog">
+    <div class="modal-header-row">
+      <h2 id="sf-title">Survey</h2>
+      <button type="button" class="btn-close" id="sf-close-btn" aria-label="Close">&times;</button>
+    </div>
+    <p id="sf-desc" class="survey-detail-desc" style="margin-top:0;"></p>
+    <div id="sf-meta" class="survey-fill-meta"></div>
+
+    <div class="sf-profile-banner" id="sf-profile-banner"></div>
+
+    <form id="sf-form" onsubmit="return false;">
+      <div id="sf-questions-container" class="sf-questions-container"></div>
+      <div class="msg" id="sf-msg"></div>
+      <div class="modal-actions">
+        <button type="button" class="btn-secondary" id="sf-cancel-btn">Cancel</button>
+        <button type="submit" class="btn-primary btn-gradient" id="sf-submit-btn">✅ Submit Report</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ---------- Survey Photo Lightbox Modal ---------- -->
+<div id="survey-photo-modal" class="modal-backdrop hidden">
+  <div class="modal survey-photo-dialog">
+    <div class="modal-header-row">
+      <h3 id="sp-caption" style="margin:0;">Photo</h3>
+      <button type="button" class="btn-close" id="sp-close-btn" aria-label="Close">&times;</button>
+    </div>
+    <div class="sp-img-wrap">
+      <img id="sp-img" src="" alt="Survey response photo">
+    </div>
+    <div class="modal-actions" style="margin-top:12px;">
+      <a id="sp-open-link" href="#" target="_blank" rel="noopener" class="btn-secondary btn-sm">Open Full Image</a>
+      <button type="button" class="btn-primary btn-sm" id="sp-done-btn">Close</button>
     </div>
   </div>
 </div>
@@ -1606,9 +2142,11 @@
   }
 </script>
 <script src="chart.umd.js"></script>
-<script src="config.js"></script>
-<script src="brand.js"></script>
-<script src="hindi-converter.js"></script>
-<script src="app.js"></script>
+<script src="config.js?v=2"></script>
+<script src="brand.js?v=2"></script>
+<script src="hindi-converter.js?v=2"></script>
+<script src="landing.js?v=2"></script>
+<script src="app.js?v=2"></script>
+<script src="surveys.js?v=2"></script>
 </body>
 </html>

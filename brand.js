@@ -3,9 +3,9 @@
 // =============================================================================
 const BRAND = {
   APP_NAME: "Work Management",
-  BRAND_LINE_1: "EDC",
-  BRAND_LINE_2: "WORK MANAGEMENT",
-  DEPARTMENT_NAME: "EDC Department",
+  BRAND_LINE_1: "Work Management",
+  BRAND_LINE_2: "",
+  DEPARTMENT_NAME: "Work Management",
   LOGO_PATH: "favicon-512.png",
   COLORS: {
     PRIMARY: "#7C3AED",
@@ -27,13 +27,16 @@ function applyBrand() {
 
   // Sidebar Brand
   const sbBrandLine1 = document.querySelector('.sidebar-brand .brand');
-  if (sbBrandLine1) sbBrandLine1.textContent = BRAND.BRAND_LINE_1;
+  if (sbBrandLine1) sbBrandLine1.textContent = BRAND.APP_NAME;
   const sbBrandLine2 = document.querySelector('.sidebar-brand .brand-sub');
-  if (sbBrandLine2) sbBrandLine2.textContent = BRAND.BRAND_LINE_2;
+  if (sbBrandLine2) {
+    sbBrandLine2.textContent = BRAND.BRAND_LINE_2 || '';
+    sbBrandLine2.style.display = BRAND.BRAND_LINE_2 ? '' : 'none';
+  }
 
   // Login Card Brand
   const loginBrand = document.querySelector('.auth-card-brand .brand');
-  if (loginBrand) loginBrand.textContent = `${BRAND.BRAND_LINE_1} / ${BRAND.BRAND_LINE_2}`;
+  if (loginBrand) loginBrand.textContent = BRAND.APP_NAME;
 }
 
 if (typeof document !== 'undefined') {

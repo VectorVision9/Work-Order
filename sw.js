@@ -42,12 +42,18 @@ self.addEventListener('notificationclick', (event) => {
   // self.registration.scope is the actual URL this service worker controls
   // (e.g. https://yourname.github.io/Work-Order/) — always correct,
   // regardless of whether the site is at a domain root or a subpath.
-  const targetUrl = (event.notification.data && event.notification.data.url) || self.registration.scope;
+  const rawUrl = event.notification.data && event.notification.data.url;
+  const targetUrl = rawUrl
+    ? new URL(String(rawUrl).replace(/^\/+/, ''), self.registration.scope).href
+    : self.registration.scope;
 
   event.waitUntil(
     clients.matchAll({ type: 'window', includeUncontrolled: true }).then((windowClients) => {
       for (const client of windowClients) {
         if (client.url.startsWith(self.registration.scope) && 'focus' in client) {
+          if (rawUrl && client.postMessage) {
+            client.postMessage({ type: 'NOTIFICATION_NAVIGATE', url: targetUrl });
+          }
           return client.focus();
         }
       }
