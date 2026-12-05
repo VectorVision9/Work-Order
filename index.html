@@ -14,7 +14,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png">
 <link rel="apple-touch-icon" sizes="180x180" href="favicon-180.png">
-<link rel="stylesheet" href="style.css?v=2">
+<link rel="stylesheet" href="style.css?v=8">
 <style>
   #app-splash {
     position: fixed; inset: 0; z-index: 99999; background: #0b1121;
@@ -62,6 +62,20 @@
         <a href="#lp-about" id="lp-nav-about">About</a>
         <a href="#lp-contact" id="lp-nav-help">Help</a>
         <a href="#lp-contact" id="lp-nav-contact">Contact</a>
+        <div class="lp-nav-controls" aria-label="Display and language settings">
+          <div class="lp-nav-ctrl-row">
+            <span class="lp-nav-ctrl-label" id="lp-mob-size-label">Text size</span>
+            <div class="lp-a11y-group" role="group" aria-label="Text size">
+              <button type="button" class="lp-ctrl-btn" data-lp-size="sm" aria-label="Decrease text size">A-</button>
+              <button type="button" class="lp-ctrl-btn is-active" data-lp-size="md" aria-label="Default text size">A</button>
+              <button type="button" class="lp-ctrl-btn" data-lp-size="lg" aria-label="Increase text size">A+</button>
+            </div>
+          </div>
+          <button type="button" class="lp-ctrl-btn lp-nav-ctrl-full" data-lp-contrast aria-pressed="false" aria-label="Toggle high contrast mode">
+            <span aria-hidden="true">◐</span> <span data-lp-contrast-label>High Contrast</span>
+          </button>
+          <button type="button" class="lp-ctrl-btn lp-nav-ctrl-full lp-lang-btn" data-lp-lang aria-label="Switch language to Hindi">हिंदी</button>
+        </div>
       </nav>
 
       <div class="lp-header-actions">
@@ -325,38 +339,8 @@
               <button type="submit" class="btn-primary btn-gradient" style="width:100%;">Log in</button>
               <div class="auth-error" id="login-error"></div>
             </form>
-            <div class="auth-toggle">
-              First time setting up this site?
-              <button class="btn-link" id="show-signup">Create the boss account</button>
-            </div>
             <div class="auth-back-home-wrap">
               <button type="button" class="btn-link" id="auth-back-home-btn">← Back to home</button>
-            </div>
-          </div>
-
-          <!-- Boss signup form (first-time setup only) -->
-          <div id="signup-box" class="hidden">
-            <div class="auth-card-eyebrow">First-time setup</div>
-            <h1>Create boss account</h1>
-            <form id="signup-form">
-              <div class="field">
-                <label>Your name</label>
-                <input type="text" id="signup-name" required placeholder="Jane Doe">
-              </div>
-              <div class="field">
-                <label>Email</label>
-                <input type="email" id="signup-email" required autocomplete="username" placeholder="you@company.com">
-              </div>
-              <div class="field">
-                <label>Password (min 6 characters)</label>
-                <input type="password" id="signup-password" required minlength="6" autocomplete="new-password" placeholder="••••••••">
-              </div>
-              <button type="submit" class="btn-primary btn-gradient" style="width:100%;">Create account</button>
-              <div class="auth-error" id="signup-error"></div>
-            </form>
-            <div class="auth-toggle">
-              Already set up?
-              <button class="btn-link" id="show-login">Back to log in</button>
             </div>
           </div>
 
@@ -386,14 +370,10 @@
         <button type="button" class="sidebar-collapse-btn" id="sidebar-collapse-btn" title="Collapse sidebar">◀</button>
       </div>
 
-      <nav class="sidebar-nav" id="sidebar-nav">
-        <!-- populated by JS: role-aware nav items -->
-      </nav>
-
-      <div class="sidebar-quick-create hidden" id="sidebar-quick-create">
-        <div class="sidebar-section-label">Quick Create</div>
-        <button type="button" class="sidebar-quick-btn" id="qc-new-task"><span class="qc-label">➕ New Task</span></button>
-        <button type="button" class="sidebar-quick-btn" id="qc-new-announcement"><span class="qc-label">📢 New Announcement</span></button>
+      <div class="sidebar-nav-wrap" id="sidebar-nav-wrap">
+        <nav class="sidebar-nav" id="sidebar-nav">
+          <!-- populated by JS: role-aware nav items -->
+        </nav>
       </div>
 
       <div class="sidebar-user-card">
@@ -479,6 +459,74 @@
         <div id="boss-view" class="hidden">
 
           <div class="app-page" data-page-group="dashboard">
+            <div class="emp-top-grid">
+              <div class="emp-top-main">
+                <div class="panel">
+                  <h2>Team Status <span class="tag" id="team-status-count-boss">0</span></h2>
+                  <div class="team-status-list" id="team-status-list-boss"></div>
+                </div>
+              </div>
+
+              <div class="emp-top-side">
+                <div class="panel holiday-panel">
+                  <h2>🎉 Holidays <span class="tag" id="holiday-year-tag-boss">2026</span></h2>
+                  <div class="holiday-next" id="holiday-next-boss">Loading...</div>
+                  <div class="holiday-list" id="holiday-list-boss"></div>
+                  <button type="button" class="btn-secondary holiday-view-all-btn" id="holiday-view-all-btn-boss">View Full Calendar →</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="panel panel-analytics">
+              <h2>Analytics <span class="tag">last 30 days</span></h2>
+
+              <div class="stat-cards">
+                <div class="stat-card">
+                  <div class="stat-card-icon-wrap" style="background:rgba(124,58,237,.18);">
+                    <span style="color:#A78BFA;">📋</span>
+                  </div>
+                  <div class="stat-card-value" id="an-total">0</div>
+                  <div class="stat-card-label">Total tasks</div>
+                </div>
+                <div class="stat-card">
+                  <div class="stat-card-icon-wrap" style="background:rgba(34,197,94,.18);">
+                    <span style="color:#4ADE80;">✅</span>
+                  </div>
+                  <div class="stat-card-value" id="an-completion-rate">0%</div>
+                  <div class="stat-card-label">Completion rate</div>
+                </div>
+                <div class="stat-card">
+                  <div class="stat-card-icon-wrap" style="background:rgba(219,39,119,.18);">
+                    <span style="color:#F472B6;">⚠️</span>
+                  </div>
+                  <div class="stat-card-value" id="an-overdue">0</div>
+                  <div class="stat-card-label">Overdue right now</div>
+                </div>
+                <div class="stat-card">
+                  <div class="stat-card-icon-wrap" style="background:rgba(74,144,226,.18);">
+                    <span style="color:#7DB4F0;">⏱️</span>
+                  </div>
+                  <div class="stat-card-value" id="an-avg-turnaround">—</div>
+                  <div class="stat-card-label">Avg. days to complete</div>
+                </div>
+              </div>
+
+              <div class="analytics-charts">
+                <div class="chart-box">
+                  <h3>Completed tasks per employee</h3>
+                  <div class="chart-canvas-wrap"><canvas id="chart-per-employee"></canvas></div>
+                </div>
+                <div class="chart-box">
+                  <h3>Status breakdown</h3>
+                  <div class="chart-canvas-wrap"><canvas id="chart-status"></canvas></div>
+                </div>
+                <div class="chart-box chart-box-wide">
+                  <h3>Completions — last 14 days</h3>
+                  <div class="chart-canvas-wrap"><canvas id="chart-trend"></canvas></div>
+                </div>
+              </div>
+            </div>
+
             <div class="panel panel-announcements" id="panel-announcements-boss">
               <div class="panel-header-row" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:12px;">
                 <h2 style="margin-bottom:0;">📢 Announcement Board <span class="tag" id="notice-count-tag">0</span></h2>
@@ -487,7 +535,7 @@
                 </button>
               </div>
 
-              <div id="notice-form-wrap" class="notice-form-wrap">
+              <div id="notice-form-wrap" class="notice-form-wrap hidden">
                 <div id="notice-edit-banner" class="notice-edit-banner hidden" role="alert">
                   <div class="notice-edit-banner-text">
                     <strong>✏️ Editing Announcement</strong>
@@ -622,141 +670,74 @@
                 </form>
               </div>
 
-              <div class="notice-list" id="notice-list-boss" style="margin-top:20px;"></div>
+              <div class="notice-list" id="notice-list-boss" style="margin-top:12px;"></div>
             </div>
 
-            <div class="panel panel-analytics">
-              <h2>Analytics <span class="tag">last 30 days</span></h2>
+            <div class="panel panel-assign">
+              <h2>Assign a task <span class="tag">NEW</span></h2>
+              <form id="assign-form">
+                <div class="row4">
+                  <div class="field" style="margin-bottom:0;">
+                    <label>Employee</label>
+                    <select id="assign-employee" required></select>
+                  </div>
+                  <div class="field" style="margin-bottom:0;">
+                    <label>Deadline</label>
+                    <input type="date" id="assign-deadline" required>
+                  </div>
+                  <div class="field" style="margin-bottom:0;">
+                    <label>Repeat</label>
+                    <select id="assign-repeat">
+                      <option value="none">Doesn't repeat</option>
+                      <option value="daily">Daily</option>
+                      <option value="weekly">Weekly</option>
+                      <option value="monthly">Monthly</option>
+                    </select>
+                  </div>
+                  <div class="field" style="margin-bottom:0;">
+                    <label>Task title</label>
+                    <input type="text" id="assign-title" required placeholder="e.g. Update client invoice">
+                  </div>
+                  <button type="submit" class="btn-primary">Assign</button>
+                </div>
+                <div class="field" style="margin-top:14px;">
+                  <label>Details (optional)</label>
+                  <textarea id="assign-desc" rows="2" placeholder="Any extra instructions..."></textarea>
+                </div>
+                <div class="msg" id="assign-msg"></div>
+              </form>
 
-              <div class="stat-cards">
-                <div class="stat-card">
-                  <div class="stat-card-icon-wrap" style="background:rgba(124,58,237,.18);">
-                    <span style="color:#A78BFA;">📋</span>
-                  </div>
-                  <div class="stat-card-value" id="an-total">0</div>
-                  <div class="stat-card-label">Total tasks</div>
-                </div>
-                <div class="stat-card">
-                  <div class="stat-card-icon-wrap" style="background:rgba(34,197,94,.18);">
-                    <span style="color:#4ADE80;">✅</span>
-                  </div>
-                  <div class="stat-card-value" id="an-completion-rate">0%</div>
-                  <div class="stat-card-label">Completion rate</div>
-                </div>
-                <div class="stat-card">
-                  <div class="stat-card-icon-wrap" style="background:rgba(219,39,119,.18);">
-                    <span style="color:#F472B6;">⚠️</span>
-                  </div>
-                  <div class="stat-card-value" id="an-overdue">0</div>
-                  <div class="stat-card-label">Overdue right now</div>
-                </div>
-                <div class="stat-card">
-                  <div class="stat-card-icon-wrap" style="background:rgba(74,144,226,.18);">
-                    <span style="color:#7DB4F0;">⏱️</span>
-                  </div>
-                  <div class="stat-card-value" id="an-avg-turnaround">—</div>
-                  <div class="stat-card-label">Avg. days to complete</div>
-                </div>
+              <div class="recurring-section" id="recurring-section">
+                <div class="recurring-header">Active recurring tasks <span class="tag" id="recurring-count-tag">0</span></div>
+                <div class="recurring-list" id="recurring-list"></div>
               </div>
-
-        <div class="analytics-charts">
-          <div class="chart-box">
-            <h3>Completed tasks per employee</h3>
-            <div class="chart-canvas-wrap"><canvas id="chart-per-employee"></canvas></div>
-          </div>
-          <div class="chart-box">
-            <h3>Status breakdown</h3>
-            <div class="chart-canvas-wrap"><canvas id="chart-status"></canvas></div>
-          </div>
-          <div class="chart-box chart-box-wide">
-            <h3>Completions — last 14 days</h3>
-            <div class="chart-canvas-wrap"><canvas id="chart-trend"></canvas></div>
-          </div>
-        </div>
-      </div>
-
-      <div class="emp-top-grid">
-        <div class="emp-top-main">
-          <div class="panel">
-            <h2>Team Status <span class="tag" id="team-status-count-boss">0</span></h2>
-            <div class="team-status-list" id="team-status-list-boss"></div>
-          </div>
-        </div>
-
-        <div class="emp-top-side">
-          <div class="panel holiday-panel">
-            <h2>🎉 Holidays <span class="tag" id="holiday-year-tag-boss">2026</span></h2>
-            <div class="holiday-next" id="holiday-next-boss">Loading...</div>
-            <div class="holiday-list" id="holiday-list-boss"></div>
-            <button type="button" class="btn-secondary holiday-view-all-btn" id="holiday-view-all-btn-boss">View Full Calendar →</button>
-          </div>
-        </div>
-      </div>
-
-      <div class="panel panel-recent-activity">
-        <div class="panel-header-row">
-          <h2>⚡ Recent Activity</h2>
-          <button type="button" class="btn-secondary btn-small" id="activity-view-all-btn-boss">View all →</button>
-        </div>
-        <div class="recent-activity-list" id="recent-activity-dashboard-boss">
-          <p class="activity-loading-msg">Loading activity...</p>
-        </div>
-      </div>
-
-      <div class="tools-utilities-footer">
-        <div class="tu-label">Tools &amp; Utilities</div>
-        <div class="tu-row">
-          <button type="button" class="tu-btn" data-tu-page="tasks"><span class="tu-icon">📋</span>All Tasks</button>
-          <button type="button" class="tu-btn" data-tu-page="employees"><span class="tu-icon">👥</span>Employees</button>
-          <button type="button" class="tu-btn" data-tu-page="calendar"><span class="tu-icon">📅</span>Calendar</button>
-          <button type="button" class="tu-btn" data-tu-page="activity"><span class="tu-icon">⚡</span>Activity</button>
-          <button type="button" class="tu-btn" data-tu-page="storage"><span class="tu-icon">💾</span>Storage</button>
-          <button type="button" class="tu-btn" id="tu-settings-btn-boss"><span class="tu-icon">⚙️</span>Settings</button>
-          <button type="button" class="tu-btn tu-btn-soon"><span class="tu-icon">📊</span>Reports</button>
-        </div>
-      </div>
-    </div>
-
-    <div class="app-page" data-page-group="tasks">
-      <div class="panel panel-assign">
-        <h2>Assign a task <span class="tag">NEW</span></h2>
-        <form id="assign-form">
-          <div class="row4">
-            <div class="field" style="margin-bottom:0;">
-              <label>Employee</label>
-              <select id="assign-employee" required></select>
             </div>
-            <div class="field" style="margin-bottom:0;">
-              <label>Deadline</label>
-              <input type="date" id="assign-deadline" required>
-            </div>
-            <div class="field" style="margin-bottom:0;">
-              <label>Repeat</label>
-              <select id="assign-repeat">
-                <option value="none">Doesn't repeat</option>
-                <option value="daily">Daily</option>
-                <option value="weekly">Weekly</option>
-                <option value="monthly">Monthly</option>
-              </select>
-            </div>
-            <div class="field" style="margin-bottom:0;">
-              <label>Task title</label>
-              <input type="text" id="assign-title" required placeholder="e.g. Update client invoice">
-            </div>
-            <button type="submit" class="btn-primary">Assign</button>
-          </div>
-          <div class="field" style="margin-top:14px;">
-            <label>Details (optional)</label>
-            <textarea id="assign-desc" rows="2" placeholder="Any extra instructions..."></textarea>
-          </div>
-          <div class="msg" id="assign-msg"></div>
-        </form>
 
-        <div class="recurring-section" id="recurring-section">
-          <div class="recurring-header">Active recurring tasks <span class="tag" id="recurring-count-tag">0</span></div>
-          <div class="recurring-list" id="recurring-list"></div>
-        </div>
-      </div>
+            <div class="panel panel-recent-activity">
+              <div class="panel-header-row">
+                <h2>⚡ Recent Activity</h2>
+                <button type="button" class="btn-secondary btn-small" id="activity-view-all-btn-boss">View all →</button>
+              </div>
+              <div class="recent-activity-list" id="recent-activity-dashboard-boss">
+                <p class="activity-loading-msg">Loading activity...</p>
+              </div>
+            </div>
+
+            <div class="tools-utilities-footer">
+              <div class="tu-label">Tools &amp; Utilities</div>
+              <div class="tu-row">
+                <button type="button" class="tu-btn" data-tu-page="tasks"><span class="tu-icon">📋</span>All Tasks</button>
+                <button type="button" class="tu-btn" data-tu-page="employees"><span class="tu-icon">👥</span>Employees</button>
+                <button type="button" class="tu-btn" data-tu-page="calendar"><span class="tu-icon">📅</span>Calendar</button>
+                <button type="button" class="tu-btn" data-tu-page="activity"><span class="tu-icon">⚡</span>Activity</button>
+                <button type="button" class="tu-btn" data-tu-page="storage"><span class="tu-icon">💾</span>Storage</button>
+                <button type="button" class="tu-btn" id="tu-settings-btn-boss"><span class="tu-icon">⚙️</span>Settings</button>
+                <button type="button" class="tu-btn tu-btn-soon"><span class="tu-icon">📊</span>Reports</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="app-page" data-page-group="tasks">
 
       <div class="panel panel-alltasks">
         <div class="toolbar">
@@ -1898,9 +1879,17 @@
 
     <div class="msg" id="sb-msg"></div>
 
+    <div id="sb-confirm-bar" class="sb-confirm-bar hidden" role="alert">
+      <span id="sb-confirm-text">Send to 0 people?</span>
+      <div class="sb-confirm-btns">
+        <button type="button" class="btn-secondary btn-sm" id="sb-confirm-cancel-btn">Cancel</button>
+        <button type="button" class="btn-primary btn-sm" id="sb-confirm-yes-btn">Confirm &amp; Send</button>
+      </div>
+    </div>
+
     <div class="modal-actions">
       <button type="button" class="btn-secondary" id="sb-cancel-btn">Cancel</button>
-      <button type="button" class="btn-primary btn-gradient" id="sb-send-btn">🚀 Send Survey</button>
+      <button type="button" class="btn-primary" id="sb-send-btn">🚀 Send Survey</button>
     </div>
   </div>
 </div>
@@ -2142,11 +2131,11 @@
   }
 </script>
 <script src="chart.umd.js"></script>
-<script src="config.js?v=2"></script>
-<script src="brand.js?v=2"></script>
-<script src="hindi-converter.js?v=2"></script>
-<script src="landing.js?v=2"></script>
-<script src="app.js?v=2"></script>
-<script src="surveys.js?v=2"></script>
+<script src="config.js?v=8"></script>
+<script src="brand.js?v=8"></script>
+<script src="hindi-converter.js?v=8"></script>
+<script src="landing.js?v=8"></script>
+<script src="app.js?v=8"></script>
+<script src="surveys.js?v=8"></script>
 </body>
 </html>

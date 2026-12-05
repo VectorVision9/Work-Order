@@ -274,15 +274,6 @@ function showApp() {
   $('app-view').classList.remove('hidden');
 }
 
-$('show-signup').addEventListener('click', () => {
-  $('login-box').classList.add('hidden');
-  $('signup-box').classList.remove('hidden');
-});
-$('show-login').addEventListener('click', () => {
-  $('signup-box').classList.add('hidden');
-  $('login-box').classList.remove('hidden');
-});
-
 // ---------- boot ----------
 async function boot() {
   const stored = getStoredSession();
@@ -358,8 +349,11 @@ async function boot() {
 
 sb.auth.onAuthStateChange((event, session) => {
   if (event === 'SIGNED_OUT') {
+    clearSavedPageForUser(currentUser?.id || currentProfile?.id);
     currentUser = null;
     currentProfile = null;
+    currentAppPage = 'dashboard';
+    pageHistory = ['dashboard'];
     setCachedProfile(null);
     const nativePlatform = (typeof isNativeApp === 'function' && isNativeApp());
     if (!nativePlatform && typeof showLandingView === 'function') {
@@ -423,6 +417,10 @@ async function onLoggedIn(user) {
     await loadEmployeeData();
   }
 
+  if (!hasDeepLinkOrPendingNotif() && currentAppPage && currentAppPage !== 'dashboard') {
+    showPage(currentAppPage, false);
+  }
+
   // Handle cold-start notification tap or URL hash navigation
   if (pendingNotificationSurveyId || pendingNotificationNoticeId || pendingNotificationTaskId) {
     const surveyTarget = pendingNotificationSurveyId;
@@ -475,40 +473,6 @@ $('login-form').addEventListener('submit', async (e) => {
   const { data, error } = await sb.auth.signInWithPassword({ email, password });
   if (error) {
     $('login-error').textContent = error.message;
-    return;
-  }
-  await onLoggedIn(data.user);
-});
-
-// ---------- boss signup (first-time setup) ----------
-$('signup-form').addEventListener('submit', async (e) => {
-  e.preventDefault();
-  $('signup-error').textContent = '';
-  const full_name = $('signup-name').value.trim();
-  const email = $('signup-email').value.trim();
-  const password = $('signup-password').value;
-
-  const { data, error } = await sb.auth.signUp({ email, password });
-  if (error) {
-    $('signup-error').textContent = error.message;
-    return;
-  }
-  if (!data.user) {
-    $('signup-error').textContent = 'Check your email to confirm your account, then log in.';
-    return;
-  }
-  const { error: profileError } = await sb.from('profiles').insert({
-    id: data.user.id,
-    full_name,
-    email,
-    role: 'boss'
-  });
-  if (profileError) {
-    if (profileError.code === '42501') {
-      $('signup-error').textContent = 'A boss account already exists for this site. If this is your business, ask your boss for a login instead.';
-    } else {
-      $('signup-error').textContent = profileError.message;
-    }
     return;
   }
   await onLoggedIn(data.user);
@@ -968,7 +932,7 @@ $('download-pdf-btn').addEventListener('click', async () => {
 // =========================================================
 let noticesCache = [];
 let editingNoticeId = null;
-let isNoticeFormExpanded = true;
+let isNoticeFormExpanded = false;
 
 function toDatetimeLocalValue(date) {
   if (!date) return '';
@@ -4325,6 +4289,39 @@ function getOnlineStatus(lastSeenAt) {
   return { online: false, label: `Last seen ${days}d ago` };
 }
 
+const TEAM_STATUS_PREVIEW_COUNT = 6;
+let teamStatusExpanded = false;
+let teamStatusQuery = '';
+
+function renderTeamStatusRows(rowsWrap, sorted, taskCountByEmp) {
+  if (!rowsWrap) return;
+  const q = teamStatusExpanded ? teamStatusQuery.trim().toLowerCase() : '';
+  const filtered = q
+    ? sorted.filter(e => (e.full_name || '').toLowerCase().includes(q))
+    : sorted;
+  const visible = teamStatusExpanded ? filtered : filtered.slice(0, TEAM_STATUS_PREVIEW_COUNT);
+
+  if (visible.length === 0) {
+    rowsWrap.innerHTML = '<p class="notice-empty">No matching teammates.</p>';
+    return;
+  }
+
+  rowsWrap.innerHTML = visible.map(e => {
+    const status = getOnlineStatus(e.last_seen_at);
+    const taskCount = taskCountByEmp.get(e.id) || 0;
+    return `
+      <div class="team-status-row" data-employee-id="${e.id}" data-employee-name="${escapeHtml(e.full_name)}">
+        <span class="chip ${getAvatarColorClass(e.full_name)}">${getInitials(e.full_name)}</span>
+        <span class="team-status-name">${escapeHtml(e.full_name)}</span>
+        <span class="team-status-badge ${status.online ? 'online' : ''}">
+          <span class="ic-status-dot ${status.online ? '' : 'offline'}"></span>${escapeHtml(status.label)}
+        </span>
+        <span class="team-status-taskcount">${taskCount} task${taskCount === 1 ? '' : 's'}</span>
+      </div>
+    `;
+  }).join('');
+}
+
 function renderTeamStatus() {
   const isBoss = currentProfile?.role === 'boss';
   const list = $(isBoss ? 'team-status-list-boss' : 'team-status-list');
@@ -4342,32 +4339,53 @@ function renderTeamStatus() {
     return;
   }
 
+  const taskCountByEmp = new Map();
+  for (let i = 0; i < allTasksCache.length; i++) {
+    const t = allTasksCache[i];
+    if (t.status !== 'complete' && t.assigned_to) {
+      taskCountByEmp.set(t.assigned_to, (taskCountByEmp.get(t.assigned_to) || 0) + 1);
+    }
+  }
+
+  let onlineCount = 0;
   const sorted = [...others].sort((a, b) => {
     const aOnline = getOnlineStatus(a.last_seen_at).online;
     const bOnline = getOnlineStatus(b.last_seen_at).online;
     if (aOnline !== bOnline) return aOnline ? -1 : 1;
-    return (a.full_name || '').localeCompare(b.full_name || '');
+    return (a.full_name || '').localeCompare(b.full_name || '', undefined, { sensitivity: 'base' });
+  });
+  for (let i = 0; i < sorted.length; i++) {
+    if (getOnlineStatus(sorted[i].last_seen_at).online) onlineCount++;
+    else break;
+  }
+
+  const hasMore = sorted.length > TEAM_STATUS_PREVIEW_COUNT;
+  list.innerHTML = `
+    <div class="ts-summary"><strong>${onlineCount}</strong> online of <strong>${sorted.length}</strong></div>
+    ${teamStatusExpanded ? `<input type="search" class="ts-search-input theme-input" placeholder="Search teammates..." value="${escapeHtml(teamStatusQuery)}">` : ''}
+    <div class="ts-rows"></div>
+    ${hasMore ? `<button type="button" class="btn-secondary btn-small ts-toggle-btn">${teamStatusExpanded ? 'Show less' : `View all (${sorted.length})`}</button>` : ''}
+  `;
+
+  const rowsWrap = list.querySelector('.ts-rows');
+  renderTeamStatusRows(rowsWrap, sorted, taskCountByEmp);
+
+  list.querySelector('.ts-search-input')?.addEventListener('input', (e) => {
+    teamStatusQuery = e.target.value || '';
+    renderTeamStatusRows(rowsWrap, sorted, taskCountByEmp);
   });
 
-  list.innerHTML = sorted.map(e => {
-    const status = getOnlineStatus(e.last_seen_at);
-    const taskCount = allTasksCache.filter(t => t.assigned_to === e.id && t.status !== 'complete').length;
-    return `
-      <div class="team-status-row" data-employee-id="${e.id}" data-employee-name="${escapeHtml(e.full_name)}">
-        <span class="chip ${getAvatarColorClass(e.full_name)}">${getInitials(e.full_name)}</span>
-        <span class="team-status-name">${escapeHtml(e.full_name)}</span>
-        <span class="team-status-badge ${status.online ? 'online' : ''}">
-          <span class="ic-status-dot ${status.online ? '' : 'offline'}"></span>${escapeHtml(status.label)}
-        </span>
-        <span class="team-status-taskcount">${taskCount} task${taskCount === 1 ? '' : 's'}</span>
-      </div>
-    `;
-  }).join('');
+  list.querySelector('.ts-toggle-btn')?.addEventListener('click', () => {
+    teamStatusExpanded = !teamStatusExpanded;
+    if (!teamStatusExpanded) teamStatusQuery = '';
+    renderTeamStatus();
+  });
 
-  list.querySelectorAll('.team-status-row').forEach(row => {
-    row.addEventListener('click', () => {
+  rowsWrap.addEventListener('click', (e) => {
+    const row = e.target.closest('.team-status-row');
+    if (row) {
       openFullTasksModal(row.dataset.employeeId, row.dataset.employeeName);
-    });
+    }
   });
 }
 
@@ -5757,7 +5775,7 @@ async function sendTestPushNotification() {
 async function registerServiceWorker() {
   if (!pushSupported()) return null;
   try {
-    return await navigator.serviceWorker.register('sw.js?v=2');
+    return await navigator.serviceWorker.register('sw.js?v=8');
   } catch (e) {
     console.warn('Service worker registration failed (this is fine if you have not set up sw.js yet):', e.message);
     return null;
@@ -6314,6 +6332,44 @@ const SIDEBAR_NAV = {
   ]
 };
 
+const SAVED_PAGE_PREFIX = 'wm_last_page_';
+
+function getSavedPageForUser(userId) {
+  if (!userId) return null;
+  try {
+    return localStorage.getItem(SAVED_PAGE_PREFIX + userId) || null;
+  } catch (e) {
+    return null;
+  }
+}
+
+function savePageForUser(userId, pageName) {
+  if (!userId || !pageName) return;
+  try {
+    localStorage.setItem(SAVED_PAGE_PREFIX + userId, pageName);
+  } catch (e) {}
+}
+
+function clearSavedPageForUser(userId) {
+  if (!userId) return;
+  try {
+    localStorage.removeItem(SAVED_PAGE_PREFIX + userId);
+  } catch (e) {}
+}
+
+function resolveValidPageForRole(pageName, role) {
+  if (!pageName) return 'dashboard';
+  if (pageName === 'settings') return 'settings';
+  const items = SIDEBAR_NAV[role] || [];
+  return items.some(item => item.page === pageName) ? pageName : 'dashboard';
+}
+
+function hasDeepLinkOrPendingNotif() {
+  const h = window.location.hash || '';
+  const isDeep = h.startsWith('#survey=') || h.startsWith('#task=') || h.startsWith('#notice=');
+  return Boolean(isDeep || pendingNotificationSurveyId || pendingNotificationNoticeId || pendingNotificationTaskId);
+}
+
 let currentAppPage = 'dashboard';
 let pageHistory = ['dashboard'];
 
@@ -6322,6 +6378,7 @@ function showPage(pageName, pushToHistory = true) {
     pageHistory.push(pageName);
   }
   currentAppPage = pageName;
+  savePageForUser(currentUser?.id || currentProfile?.id, pageName);
   document.querySelectorAll('.app-page').forEach(el => {
     el.classList.toggle('active', el.dataset.pageGroup === pageName);
   });
@@ -6408,30 +6465,75 @@ function renderBottomNav() {
   });
 }
 
+function updateSidebarScrollFades() {
+  const nav = $('sidebar-nav');
+  const wrap = $('sidebar-nav-wrap');
+  if (!nav || !wrap) return;
+  const canUp = nav.scrollTop > 2;
+  const canDown = nav.scrollTop + nav.clientHeight < nav.scrollHeight - 2;
+  wrap.classList.toggle('can-scroll-up', canUp);
+  wrap.classList.toggle('can-scroll-down', canDown);
+}
+
 function renderSidebarNav() {
   const role = currentProfile?.role === 'boss' ? 'boss' : 'employee';
   const items = SIDEBAR_NAV[role];
   const nav = $('sidebar-nav');
 
+  const bossActionsHtml = role === 'boss' ? `
+    <div class="sidebar-nav-divider" role="separator"></div>
+    <button type="button" class="sidebar-nav-btn sidebar-nav-action" id="qc-new-task" title="New Task" aria-label="New Task">
+      <span class="snb-icon">➕</span><span class="snb-label">New Task</span>
+    </button>
+    <button type="button" class="sidebar-nav-btn sidebar-nav-action" id="qc-new-announcement" title="New Announcement" aria-label="New Announcement">
+      <span class="snb-icon">📢</span><span class="snb-label">New Announcement</span>
+    </button>
+  ` : '';
+
   nav.innerHTML = items.map(item => `
-    <button type="button" class="sidebar-nav-btn" data-page="${item.page}">
+    <button type="button" class="sidebar-nav-btn" data-page="${item.page}" title="${item.label}" aria-label="${item.label}">
       <span class="snb-icon">${item.icon}</span><span class="snb-label">${item.label}</span>
       ${item.badgeId ? `<span class="snb-badge" id="snb-badge-${item.page}">0</span>` : ''}
     </button>
   `).join('') + `
-    <button type="button" class="sidebar-nav-btn" data-page="settings" id="sidebar-settings-btn">
+    <button type="button" class="sidebar-nav-btn" data-page="settings" id="sidebar-settings-btn" title="Settings" aria-label="Settings">
       <span class="snb-icon">⚙️</span><span class="snb-label">Settings</span>
     </button>
-  `;
+  ` + bossActionsHtml;
 
   nav.querySelectorAll('.sidebar-nav-btn[data-page]').forEach(btn => {
     btn.addEventListener('click', () => showPage(btn.dataset.page));
   });
 
-  $('sidebar-quick-create').classList.toggle('hidden', role !== 'boss');
+  $('qc-new-task')?.addEventListener('click', () => {
+    closeMobileDrawer();
+    showPage('dashboard');
+    setTimeout(() => {
+      $('assign-title')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      $('assign-title')?.focus();
+    }, 100);
+  });
 
+  $('qc-new-announcement')?.addEventListener('click', () => {
+    closeMobileDrawer();
+    showPage('dashboard');
+    if (typeof toggleNoticeForm === 'function') toggleNoticeForm(true);
+    setTimeout(() => {
+      $('notice-title')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      $('notice-title')?.focus();
+    }, 100);
+  });
+
+  const uid = currentUser?.id || currentProfile?.id;
+  const restored = hasDeepLinkOrPendingNotif()
+    ? 'dashboard'
+    : resolveValidPageForRole(getSavedPageForUser(uid), role);
+  if (pageHistory.length <= 1) {
+    pageHistory = [restored];
+  }
   renderBottomNav();
-  showPage('dashboard', false);
+  showPage(restored, false);
+  requestAnimationFrame(updateSidebarScrollFades);
 }
 
 // keep the Work Inbox sidebar badge synced to the real task count
@@ -6464,7 +6566,7 @@ $('sidebar-backdrop').addEventListener('click', (e) => {
 
 // Auto-close drawer when clicking on any action button inside it
 $('sidebar').addEventListener('click', (e) => {
-  if (e.target.closest('.sidebar-nav-btn') || e.target.closest('.sidebar-quick-btn')) {
+  if (e.target.closest('.sidebar-nav-btn')) {
     closeMobileDrawer();
   }
 });
@@ -6496,10 +6598,13 @@ $('sidebar-collapse-btn').addEventListener('click', (e) => {
   e.stopPropagation();
   const collapsed = $('sidebar').classList.toggle('collapsed');
   localStorage.setItem('eoffice-sidebar-collapsed', collapsed ? '1' : '0');
+  requestAnimationFrame(updateSidebarScrollFades);
 });
 if (localStorage.getItem('eoffice-sidebar-collapsed') === '1') {
   $('sidebar').classList.add('collapsed');
 }
+$('sidebar-nav')?.addEventListener('scroll', updateSidebarScrollFades, { passive: true });
+window.addEventListener('resize', updateSidebarScrollFades, { passive: true });
 
 // ---- shared auto-hide top and bottom bars controller on scroll (mobile) ----
 let lastScrollY = 0;
@@ -6653,18 +6758,6 @@ document.addEventListener('scroll', (e) => {
     scrollTicking = true;
   }
 }, { capture: true, passive: true });
-
-// ---- Quick Create (boss only) ----
-$('qc-new-task').addEventListener('click', () => {
-  closeMobileDrawer();
-  showPage('tasks');
-  setTimeout(() => $('assign-title')?.focus(), 100);
-});
-$('qc-new-announcement').addEventListener('click', () => {
-  closeMobileDrawer();
-  showPage('dashboard');
-  setTimeout(() => $('notice-title')?.focus(), 100);
-});
 
 // =========================================================
 // GLOBAL SEARCH (topbar)
@@ -7670,6 +7763,13 @@ initSettingsPage();
 let lastBackPressTime = 0;
 
 function handleAppBackButton() {
+  // 0a. Close landing mobile menu if open
+  const lpNav = $('lp-nav-links');
+  if (lpNav && lpNav.classList.contains('is-open') && typeof window.closeLandingMenu === 'function') {
+    window.closeLandingMenu();
+    return true;
+  }
+
   // Reappear both bars when navigating back
   showBars();
 

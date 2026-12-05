@@ -754,6 +754,20 @@ function formatSurveyDateTimeIst(isoStr) {
   });
 }
 
+function formatSurveyShortIst(isoStr) {
+  if (!isoStr) return '—';
+  const d = new Date(isoStr);
+  if (Number.isNaN(d.getTime())) return '—';
+  return d.toLocaleString('en-IN', {
+    timeZone: 'Asia/Kolkata',
+    day: 'numeric',
+    month: 'short',
+    hour: 'numeric',
+    minute: '2-digit',
+    hour12: true
+  });
+}
+
 function formatSurveyDateShort(dateStr) {
   if (!dateStr) return 'No deadline';
   if (typeof formatDate === 'function') return formatDate(String(dateStr).slice(0, 10));
@@ -1005,6 +1019,7 @@ function openSurveyBuilderModal(duplicateFrom = null) {
   if (!modal) return;
 
   setSbMsg('');
+  $('sb-confirm-bar')?.classList.add('hidden');
   surveyBuilderState.saving = false;
   surveyBuilderState.searchQuery = '';
   if ($('sb-rec-search')) $('sb-rec-search').value = '';
@@ -1047,6 +1062,7 @@ function openSurveyBuilderModal(duplicateFrom = null) {
 }
 
 function closeSurveyBuilderModal() {
+  $('sb-confirm-bar')?.classList.add('hidden');
   $('survey-builder-modal')?.classList.add('hidden');
 }
 
@@ -1204,6 +1220,7 @@ function renderBuilderBlockChips() {
         if (allSelected) surveyBuilderState.selectedIds.delete(id);
         else surveyBuilderState.selectedIds.add(id);
       });
+      $('sb-confirm-bar')?.classList.add('hidden');
       renderBuilderBlockChips();
       renderBuilderRecipients();
     });
@@ -1225,13 +1242,14 @@ function renderBuilderRecipients() {
   }
 
   const q = (surveyBuilderState.searchQuery || '').trim().toLowerCase();
-  const filtered = q
+  const filtered = (q
     ? employeesCache.filter(e =>
         (e.full_name || '').toLowerCase().includes(q) ||
         (e.village || '').toLowerCase().includes(q) ||
         (e.block || '').toLowerCase().includes(q)
       )
-    : employeesCache;
+    : [...employeesCache]
+  ).sort((a, b) => (a.full_name || '').localeCompare(b.full_name || '', undefined, { sensitivity: 'base' }));
 
   if (filtered.length === 0) {
     listEl.innerHTML = '<div class="empty-state" style="padding:12px;">No employees match your search.</div>';
@@ -1245,7 +1263,7 @@ function renderBuilderRecipients() {
       <label class="sb-rec-row">
         <input type="checkbox" data-rec-emp="${emp.id}" ${checked ? 'checked' : ''}>
         <span class="sb-rec-name">${escapeHtml(emp.full_name)}</span>
-        ${loc ? `<span class="sb-rec-loc">📍 ${escapeHtml(loc)}</span>` : ''}
+        ${loc ? `<span class="sb-rec-loc">${escapeHtml(loc)}</span>` : ''}
       </label>
     `;
   }).join('');
@@ -1256,22 +1274,20 @@ function renderBuilderRecipients() {
       if (chk.checked) surveyBuilderState.selectedIds.add(id);
       else surveyBuilderState.selectedIds.delete(id);
       if (countEl) countEl.textContent = `${surveyBuilderState.selectedIds.size} of ${employeesCache.length} selected`;
+      $('sb-confirm-bar')?.classList.add('hidden');
       renderBuilderBlockChips();
     });
   });
 }
 
-async function saveAndSendSurvey() {
-  if (surveyBuilderState.saving) return;
-  setSbMsg('');
-
+function validateSurveyBuilderForm() {
   const title = ($('sb-title')?.value || '').trim();
   const description = ($('sb-description')?.value || '').trim() || null;
   const deadline = ($('sb-deadline')?.value || '').trim() || null;
 
   if (!title) {
     setSbMsg('Please enter a survey title.', true);
-    return;
+    return null;
   }
 
   const cleanQuestions = surveyBuilderState.questions.map((q, idx) => ({
@@ -1284,25 +1300,57 @@ async function saveAndSendSurvey() {
 
   if (cleanQuestions.length === 0) {
     setSbMsg('Add at least one question.', true);
-    return;
+    return null;
   }
   for (let i = 0; i < cleanQuestions.length; i++) {
     const q = cleanQuestions[i];
     if (!q.label) {
       setSbMsg(`Question ${i + 1} is missing a label.`, true);
-      return;
+      return null;
     }
     if (q.type === 'dropdown' && q.options.length === 0) {
       setSbMsg(`Question ${i + 1} ("${q.label}") needs at least one dropdown option.`, true);
-      return;
+      return null;
     }
   }
 
   const recipientIds = Array.from(surveyBuilderState.selectedIds);
   if (recipientIds.length === 0) {
     setSbMsg('Select at least one recipient employee.', true);
+    return null;
+  }
+
+  return { title, description, deadline, cleanQuestions, recipientIds };
+}
+
+function requestSendSurvey() {
+  if (surveyBuilderState.saving) return;
+  setSbMsg('');
+  const validated = validateSurveyBuilderForm();
+  if (!validated) {
+    $('sb-confirm-bar')?.classList.add('hidden');
     return;
   }
+  const n = validated.recipientIds.length;
+  const bar = $('sb-confirm-bar');
+  const txt = $('sb-confirm-text');
+  if (!bar || !txt) {
+    saveAndSendSurvey();
+    return;
+  }
+  txt.textContent = `Send to ${n} ${n === 1 ? 'person' : 'people'}?`;
+  bar.classList.remove('hidden');
+  bar.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+}
+
+async function saveAndSendSurvey() {
+  if (surveyBuilderState.saving) return;
+  setSbMsg('');
+  $('sb-confirm-bar')?.classList.add('hidden');
+
+  const validated = validateSurveyBuilderForm();
+  if (!validated) return;
+  const { title, description, deadline, cleanQuestions, recipientIds } = validated;
 
   surveyBuilderState.saving = true;
   const sendBtn = $('sb-send-btn');
@@ -1854,7 +1902,7 @@ function renderBossSurveyTracker(survey, recs, resps) {
       <div class="msg" id="tr-msg"></div>
     </div>
 
-    <div class="table-responsive" style="margin-top:10px;">
+    <div class="table-responsive survey-tracker-scroll" style="margin-top:10px;">
       <table class="storage-table survey-tracker-table">
         <thead>
           <tr>
@@ -1887,6 +1935,33 @@ function renderBossSurveyTracker(survey, recs, resps) {
               }).join('')}
         </tbody>
       </table>
+    </div>
+
+    <div class="survey-tracker-cards" style="margin-top:10px;">
+      ${filtered.length === 0
+        ? '<div class="empty-state" style="padding:18px;">No recipients match this filter.</div>'
+        : filtered.map(r => {
+            let badge = '<span class="survey-status-pill is-pending">Pending</span>';
+            if (r.isSubmitted && r.isLate) {
+              badge = '<span class="survey-status-pill is-late">Late</span>';
+            } else if (r.isSubmitted) {
+              badge = '<span class="survey-status-pill is-open">Submitted</span>';
+            }
+            const loc = [r.emp.village, r.emp.block].filter(Boolean).join(', ') || '—';
+            const timeText = r.resp ? formatSurveyShortIst(r.resp.submitted_at) : '';
+            return `
+              <div class="survey-tracker-card">
+                <div class="stc-top">
+                  <strong class="stc-name">${escapeHtml(r.emp.full_name || 'Employee')}</strong>
+                  ${badge}
+                </div>
+                <div class="stc-sub">
+                  <span class="stc-loc">${escapeHtml(loc)}</span>
+                  ${timeText ? `<span class="stc-time">${escapeHtml(timeText)}</span>` : ''}
+                </div>
+              </div>
+            `;
+          }).join('')}
     </div>
   `;
 
@@ -2206,7 +2281,8 @@ function renderBossSurveyResults(survey, recs, resps) {
     ${sortedResps.length === 0
       ? '<div class="empty-state" style="margin-top:12px;">No responses submitted yet.</div>'
       : `
-        <div class="table-responsive" style="margin-top:10px;">
+        <div class="survey-scroll-hint">↔ Scroll sideways to view all columns</div>
+        <div class="table-responsive survey-results-scroll" style="margin-top:6px;">
           <table class="storage-table survey-results-table">
             <thead>
               <tr>
@@ -2584,11 +2660,13 @@ function initSurveyModule() {
   });
   $('sb-rec-select-all')?.addEventListener('click', () => {
     surveyBuilderState.selectedIds = new Set(employeesCache.map(e => e.id));
+    $('sb-confirm-bar')?.classList.add('hidden');
     renderBuilderBlockChips();
     renderBuilderRecipients();
   });
   $('sb-rec-clear')?.addEventListener('click', () => {
     surveyBuilderState.selectedIds.clear();
+    $('sb-confirm-bar')?.classList.add('hidden');
     renderBuilderBlockChips();
     renderBuilderRecipients();
   });
@@ -2596,7 +2674,11 @@ function initSurveyModule() {
     surveyBuilderState.searchQuery = e.target.value || '';
     renderBuilderRecipients();
   });
-  $('sb-send-btn')?.addEventListener('click', saveAndSendSurvey);
+  $('sb-send-btn')?.addEventListener('click', requestSendSurvey);
+  $('sb-confirm-yes-btn')?.addEventListener('click', saveAndSendSurvey);
+  $('sb-confirm-cancel-btn')?.addEventListener('click', () => {
+    $('sb-confirm-bar')?.classList.add('hidden');
+  });
 
   $('survey-detail-back-btn')?.addEventListener('click', closeBossSurveyDetail);
   $('survey-detail-toggle-status-btn')?.addEventListener('click', () => {

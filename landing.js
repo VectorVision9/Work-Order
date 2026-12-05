@@ -510,12 +510,19 @@ function applyLandingPreferences() {
   ['sm', 'md', 'lg'].forEach(sz => {
     const btn = $(`lp-size-${sz}`);
     if (btn) btn.classList.toggle('is-active', landingState.textSize === sz);
+    document.querySelectorAll(`[data-lp-size="${sz}"]`).forEach(el => {
+      el.classList.toggle('is-active', landingState.textSize === sz);
+    });
   });
   const cBtn = $('lp-contrast-btn');
   if (cBtn) {
     cBtn.classList.toggle('is-active', landingState.highContrast);
     cBtn.setAttribute('aria-pressed', landingState.highContrast ? 'true' : 'false');
   }
+  document.querySelectorAll('[data-lp-contrast]').forEach(el => {
+    el.classList.toggle('is-active', landingState.highContrast);
+    el.setAttribute('aria-pressed', landingState.highContrast ? 'true' : 'false');
+  });
 }
 
 function renderLandingTexts() {
@@ -538,8 +545,18 @@ function renderLandingTexts() {
   setTxt('lp-header-login', c.controls.login);
   setTxt('lp-lang-btn', c.controls.langToggle);
   $('lp-lang-btn')?.setAttribute('aria-label', c.controls.langAria);
+  document.querySelectorAll('[data-lp-lang]').forEach(el => {
+    el.textContent = c.controls.langToggle;
+    el.setAttribute('aria-label', c.controls.langAria);
+  });
   setTxt('lp-contrast-label', c.controls.contrastLabel);
   $('lp-contrast-btn')?.setAttribute('aria-label', c.controls.contrastAria);
+  document.querySelectorAll('[data-lp-contrast-label]').forEach(el => {
+    el.textContent = c.controls.contrastLabel;
+  });
+  document.querySelectorAll('[data-lp-contrast]').forEach(el => {
+    el.setAttribute('aria-label', c.controls.contrastAria);
+  });
   $('lp-menu-btn')?.setAttribute('aria-label', c.controls.menuAria);
 
   // Hero
@@ -783,42 +800,72 @@ function initLandingPage() {
   applyLandingPreferences();
   renderLandingTexts();
 
-  // Language switch
-  $('lp-lang-btn')?.addEventListener('click', () => {
+  const toggleLandingLang = () => {
     landingState.lang = landingState.lang === 'en' ? 'hi' : 'en';
     writeLandingPref('wm-landing-lang', landingState.lang);
     applyLandingPreferences();
     renderLandingTexts();
+  };
+  const setLandingSize = (sz) => {
+    landingState.textSize = sz;
+    writeLandingPref('wm-landing-size', sz);
+    applyLandingPreferences();
+  };
+  const toggleLandingContrast = () => {
+    landingState.highContrast = !landingState.highContrast;
+    writeLandingPref('wm-landing-contrast', landingState.highContrast ? '1' : '0');
+    applyLandingPreferences();
+  };
+
+  // Language switch (desktop + mobile menu)
+  $('lp-lang-btn')?.addEventListener('click', toggleLandingLang);
+  document.querySelectorAll('[data-lp-lang]').forEach(el => {
+    el.addEventListener('click', toggleLandingLang);
   });
 
   // Text size controls (A-, A, A+)
   ['sm', 'md', 'lg'].forEach(sz => {
-    $(`lp-size-${sz}`)?.addEventListener('click', () => {
-      landingState.textSize = sz;
-      writeLandingPref('wm-landing-size', sz);
-      applyLandingPreferences();
+    $(`lp-size-${sz}`)?.addEventListener('click', () => setLandingSize(sz));
+    document.querySelectorAll(`[data-lp-size="${sz}"]`).forEach(el => {
+      el.addEventListener('click', () => setLandingSize(sz));
     });
   });
 
-  // High contrast toggle
-  $('lp-contrast-btn')?.addEventListener('click', () => {
-    landingState.highContrast = !landingState.highContrast;
-    writeLandingPref('wm-landing-contrast', landingState.highContrast ? '1' : '0');
-    applyLandingPreferences();
+  // High contrast toggle (desktop + mobile menu)
+  $('lp-contrast-btn')?.addEventListener('click', toggleLandingContrast);
+  document.querySelectorAll('[data-lp-contrast]').forEach(el => {
+    el.addEventListener('click', toggleLandingContrast);
   });
 
-  // Mobile nav menu toggle
+  // Mobile nav menu toggle + outside click + Escape close
   const menuBtn = $('lp-menu-btn');
   const navLinks = $('lp-nav-links');
-  menuBtn?.addEventListener('click', () => {
+  const closeLandingMenu = () => {
+    navLinks?.classList.remove('is-open');
+    menuBtn?.setAttribute('aria-expanded', 'false');
+  };
+  if (typeof window !== 'undefined') {
+    window.closeLandingMenu = closeLandingMenu;
+  }
+  menuBtn?.addEventListener('click', (e) => {
+    e.stopPropagation();
     const open = navLinks?.classList.toggle('is-open');
     menuBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
   });
   navLinks?.querySelectorAll('a').forEach(link => {
-    link.addEventListener('click', () => {
-      navLinks.classList.remove('is-open');
-      menuBtn?.setAttribute('aria-expanded', 'false');
-    });
+    link.addEventListener('click', closeLandingMenu);
+  });
+  document.addEventListener('click', (e) => {
+    if (!navLinks?.classList.contains('is-open')) return;
+    const header = $('lp-home');
+    if (header && !header.contains(e.target)) {
+      closeLandingMenu();
+    }
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && navLinks?.classList.contains('is-open')) {
+      closeLandingMenu();
+    }
   });
 
   // Calendar Prev / Next
