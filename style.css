@@ -3059,21 +3059,6 @@ body.app-theme .sidebar-nav-btn.active{
 body.app-theme .sidebar.collapsed .sidebar-nav-btn.active{
   border-left:3px solid #A855F7 !important;
 }
-body.app-theme .sidebar-quick-create{
-  border-top:1px solid rgba(255,255,255,.08) !important;
-}
-body.app-theme .sidebar-section-label{
-  color:#94A3B8 !important;
-}
-body.app-theme .sidebar-quick-btn{
-  background:rgba(255,255,255,.05) !important;
-  border:1px solid rgba(255,255,255,.08) !important;
-  color:#E4E9F0 !important;
-}
-body.app-theme .sidebar-quick-btn:hover{
-  background:#151D30 !important;
-  color:#FFFFFF !important;
-}
 body.app-theme .sidebar-user-card{
   background:rgba(255,255,255,.04) !important;
   border:1px solid rgba(255,255,255,.08) !important;
